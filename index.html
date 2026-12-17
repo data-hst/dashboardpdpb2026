@@ -1113,23 +1113,67 @@
       }
     }
 
-  sendActionToCloud
+      async function sendActionToCloud(actionName, payloadObj, loaderTitle, loaderSub) {
+      payloadObj.year = currentYear;
+      if (isAppsScriptEnv()) {
+        showLoader(loaderTitle, loaderSub);
+        const runner = google.script.run
+          .withSuccessHandler(function(res) { hideLoader(); applyServerPayload(res); })
+          .withFailureHandler(function(err) { hideLoader(); alert('Gagal menyimpan: ' + err.message); });
 
-    function applyServerPayload(res) {
-      if (!res) return;
-      if (res.years && res.years.length > 0) availableYears = res.years;
+        if (actionName === 'addYear' && runner.addNewExecutionYear) runner.addNewExecutionYear(payloadObj.newYear);
+        else if (actionName === 'updateKecamatan') {
+          if (runner.updatePdpbKecamatan.length === 4) runner.updatePdpbKecamatan(currentYear, payloadObj.tw, payloadObj.kecName, payloadObj.payload);
+          else runner.updatePdpbKecamatan(payloadObj.tw, payloadObj.kecName, payloadObj.payload);
+        }
+        else if (actionName === 'updateJk') {
+          if (runner.updatePemilihJkTriwulan.length === 3) runner.updatePemilihJkTriwulan(currentYear, payloadObj.tw, payloadObj.rowsPayload);
+          else runner.updatePemilihJkTriwulan(payloadObj.tw, payloadObj.rowsPayload);
+        }
+        else if (actionName === 'uploadDoc') {
+          if (runner.uploadDokumenPlenoToDrive.length === 7) runner.uploadDokumenPlenoToDrive(currentYear, payloadObj.tw, payloadObj.type, payloadObj.base64Data, payloadObj.fileName, payloadObj.mimeType, payloadObj.tglVal);
+          else runner.uploadDokumenPlenoToDrive(payloadObj.tw, payloadObj.type, payloadObj.base64Data, payloadObj.fileName, payloadObj.mimeType, payloadObj.tglVal);
+        }
+        else if (actionName === 'updateDocDate') {
+          if (runner.updateTanggalDokumenPleno.length === 4) runner.updateTanggalDokumenPleno(currentYear, payloadObj.tw, payloadObj.jenis, payloadObj.val);
+          else runner.updateTanggalDokumenPleno(payloadObj.tw, payloadObj.jenis, payloadObj.val);
+        }
+        else if (actionName === 'deleteDoc') {
+          if (runner.deleteDokumenPleno.length === 3) runner.deleteDokumenPleno(currentYear, payloadObj.tw, payloadObj.type);
+          else runner.deleteDokumenPleno(payloadObj.tw, payloadObj.type);
+        }
+        else if (actionName === 'saveBawaslu') {
+          if (runner.saveSaranBawasluRecord.length === 2) runner.saveSaranBawasluRecord(currentYear, payloadObj.record);
+          else runner.saveSaranBawasluRecord(payloadObj.record);
+        }
+        else if (actionName === 'deleteBawaslu') runner.deleteSaranBawasluRecord(payloadObj.id);
+        return;
+      }
 
-      // Muat data tahun selain 2026 dari server (2026 tetap memakai standar resmi agar sinkron)
-      if (res.pdpbByYear) {
-        Object.keys(res.pdpbByYear).forEach(function(yr) {
-          if (yr !== '2026') pdpbByYear[yr] = res.pdpbByYear[yr];
-        });
+      if (!isNetlifyApiConfigured()) {
+        alert('URL Apps Script API belum diisi di dalam index.html.');
+        return;
       }
-      if (res.pemilihJkByYear) {
-        Object.keys(res.pemilihJkByYear).forEach(function(yr) {
-          if (yr !== '2026') pemilihJkByYear[yr] = res.pemilihJkByYear[yr];
+
+      showLoader(loaderTitle, loaderSub);
+      try {
+        const bodyData = Object.assign({ action: actionName, adminKey: adminSessionKey }, payloadObj);
+        const res = await fetch(APPS_SCRIPT_API_URL, {
+          method: 'POST',
+          redirect: 'follow',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify(bodyData)
         });
+        const json = await res.json();
+        if (json.status === 'error') throw new Error(json.message);
+        applyServerPayload(json.data);
+      } catch (err) {
+        alert('Gagal menyinkronkan ke server: ' + err.message);
+      } finally {
+        hideLoader();
       }
+    }
+
 
       // Pastikan tahun 2026 selalu tersinkron dengan OFFICIAL_JK_2026
       pdpbByYear['2026'] = buildFallback2026();
