@@ -1,0 +1,2621 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0" />
+  <title>Sistem Rekapitulasi PDPB — KPU Kab. Hulu Sungai Tengah</title>
+  <link rel="icon" type="image/png" href="https://img.antaranews.com/cache/1200x800/2018/12/2018-11-18-13.28.56_1.png" />
+  <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2.2.0"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet">
+  <style>
+    body {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      background-color: #f8fafc;
+      color: #0f172a;
+    }
+    .font-num {
+      font-family: 'JetBrains Mono', monospace;
+      font-variant-numeric: tabular-nums;
+    }
+    .tab-active {
+      background-color: #991b1b;
+      color: #ffffff;
+      box-shadow: 0 4px 12px rgba(153, 27, 27, 0.25);
+    }
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #f1f5f9; }
+    ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- GLOBAL LOADING OVERLAY -->
+  <div id="global-loader" class="fixed inset-0 bg-slate-950/75 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
+    <div class="bg-white rounded-2xl p-6 max-w-xs w-full text-center shadow-2xl space-y-3">
+      <div class="w-10 h-10 border-4 border-red-800 border-t-transparent rounded-full animate-spin mx-auto"></div>
+      <p class="text-sm font-extrabold text-slate-900" id="loader-title">Menyinkronkan Data...</p>
+      <p class="text-xs text-slate-500" id="loader-sub">Menghubungkan ke Google Sheets & Google Drive</p>
+    </div>
+  </div>
+
+  <!-- HEADER & NAVBAR -->
+  <header class="bg-gradient-to-r from-slate-950 via-red-950 to-slate-900 text-white shadow-lg sticky top-0 z-30 border-b border-red-900/50">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3.5 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+      <div class="flex items-center gap-3.5">
+        <div class="w-11 h-11 rounded-xl bg-white p-1.5 flex items-center justify-center shadow-md shrink-0 overflow-hidden">
+          <img src="https://img.antaranews.com/cache/1200x800/2018/12/2018-11-18-13.28.56_1.png" alt="Logo KPU" class="w-full h-full object-contain" />
+        </div>
+        <div>
+          <div class="flex flex-wrap items-center gap-2">
+            <div class="inline-flex items-center gap-1 bg-red-800/90 border border-amber-400/40 rounded-lg px-2 py-0.5">
+              <span class="text-[10px] font-bold uppercase text-amber-300">Tahun:</span>
+              <select id="global-year-select" onchange="onYearChange(this.value)" class="bg-transparent text-white text-[11px] font-extrabold focus:outline-none cursor-pointer">
+                <option value="2026" class="text-slate-900">2026</option>
+              </select>
+            </div>
+
+            <button onclick="openAddYearModal()" id="btn-add-year" class="admin-only hidden text-[11px] font-bold px-2.5 py-0.5 rounded-lg bg-amber-400 hover:bg-amber-300 text-red-950 transition cursor-pointer shadow-xs">
+              + Tahun Baru
+            </button>
+
+            <button onclick="toggleRoleModal()" id="role-status-badge" class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-slate-800/90 hover:bg-slate-700 text-slate-200 border border-white/20 flex items-center gap-1.5 transition cursor-pointer">
+              <span class="w-2 h-2 rounded-full bg-sky-400" id="role-status-dot"></span>
+              <span id="role-status-text">👁️ Mode Guest (Lihat Saja)</span>
+            </button>
+          </div>
+          <h1 class="text-base sm:text-lg font-extrabold tracking-tight leading-snug mt-0.5">
+            Sistem Rekapitulasi & Visualisasi PDPB <span id="header-year-label">2026</span>
+          </h1>
+          <p class="text-xs text-slate-300">Komisi Pemilihan Umum Kabupaten Hulu Sungai Tengah</p>
+        </div>
+      </div>
+
+      <nav class="flex flex-wrap items-center gap-1.5 bg-white/10 p-1.5 rounded-xl backdrop-blur-xs">
+        <button onclick="switchTab('home')" id="btn-home" class="tab-btn tab-active px-3 py-2 rounded-lg text-xs font-semibold transition cursor-pointer">
+          🏠 Home
+        </button>
+        <button onclick="switchTab('triwulan')" id="btn-triwulan" class="tab-btn px-3 py-2 rounded-lg text-xs font-semibold text-slate-200 hover:bg-white/10 transition cursor-pointer">
+          📊 Rekap Per Triwulan
+        </button>
+        <button onclick="switchTab('rekapitulasi')" id="btn-rekapitulasi" class="tab-btn px-3 py-2 rounded-lg text-xs font-semibold text-slate-200 hover:bg-white/10 transition cursor-pointer">
+          📈 Rekapitulasi
+        </button>
+        <button onclick="switchTab('pleno')" id="btn-pleno" class="tab-btn px-3 py-2 rounded-lg text-xs font-semibold text-slate-200 hover:bg-white/10 transition cursor-pointer">
+          📁 Dokumen Pleno
+        </button>
+        <button onclick="switchTab('bawaslu')" id="btn-bawaslu" class="tab-btn px-3 py-2 rounded-lg text-xs font-semibold text-slate-200 hover:bg-white/10 transition cursor-pointer">
+          ⚖️ Saran Bawaslu
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- MAIN CONTENT CONTAINER -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 space-y-6">
+
+    <!-- ==================== TAB 1: HOME ==================== -->
+    <section id="tab-home" class="space-y-6">
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
+        <div class="bg-white rounded-2xl p-4 border border-slate-200/80 shadow-xs">
+          <p class="text-[11px] font-bold text-slate-500 uppercase tracking-wider">Basis Pemilih Awal</p>
+          <p class="text-2xl font-extrabold font-num text-slate-900 mt-1" id="kpi-awal">0</p>
+          <p class="text-[11px] text-slate-500 mt-1" id="kpi-awal-sub">Penetapan Akhir Tahun Sebelumnya</p>
+        </div>
+
+        <div class="bg-white rounded-2xl p-4 border border-emerald-200/80 shadow-xs">
+          <p class="text-[11px] font-bold text-emerald-700 uppercase tracking-wider">Akumulasi Pemilih Baru</p>
+          <p class="text-2xl font-extrabold font-num text-emerald-700 mt-1" id="kpi-baru">0</p>
+          <p class="text-[11px] font-num text-slate-500 mt-1" id="kpi-baru-sub">Potensial: 0 | Masuk: 0</p>
+        </div>
+
+        <div class="bg-white rounded-2xl p-4 border border-rose-200/80 shadow-xs">
+          <p class="text-[11px] font-bold text-rose-700 uppercase tracking-wider">Akumulasi Pemilih TMS</p>
+          <p class="text-2xl font-extrabold font-num text-rose-700 mt-1" id="kpi-tms">0</p>
+          <p class="text-[11px] font-num text-slate-500 mt-1" id="kpi-tms-sub">Keluar: 0 | Meninggal: 0</p>
+        </div>
+
+        <div class="bg-white rounded-2xl p-4 border border-amber-200/80 shadow-xs">
+          <p class="text-[11px] font-bold text-amber-700 uppercase tracking-wider">Total Ubah Data</p>
+          <p class="text-2xl font-extrabold font-num text-amber-700 mt-1" id="kpi-ubah">0</p>
+          <p class="text-[11px] font-num text-slate-500 mt-1" id="kpi-ubah-sub">KK: 0 | Nama: 0 | Tpt: 0 | Kawin: 0</p>
+        </div>
+
+        <div class="bg-gradient-to-br from-red-900 to-slate-900 text-white rounded-2xl p-4 shadow-md">
+          <p class="text-[11px] font-bold text-amber-300 uppercase tracking-wider" id="kpi-akhir-label">Pemilih Akhir TW 4 2026</p>
+          <p class="text-2xl font-extrabold font-num mt-1" id="kpi-akhir">0</p>
+          <div class="flex items-center gap-1.5 mt-1">
+            <span class="text-[11px] font-bold font-num px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300" id="kpi-growth-badge">
+              +0 (+0,00%)
+            </span>
+          </div>
+        </div>
+      </div>
+
+      <!-- GRAFIK TREN PERTUMBUHAN & MUTASI -->
+      <div class="bg-white rounded-2xl p-5 sm:p-6 border border-slate-200/80 shadow-sm">
+        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3 mb-4 pb-3 border-b border-slate-100">
+          <div>
+            <span class="text-[11px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded bg-red-100 text-red-800">Visualisasi Utama</span>
+            <h2 class="text-base sm:text-lg font-extrabold text-slate-900 mt-1" id="home-chart-title">Tren Pertumbuhan & Mutasi Pemilih Berkelanjutan Tahun 2026</h2>
+            <p class="text-xs text-slate-500">Perbandingan akumulasi Total Pemilih Aktif (garis merah) dengan volume Pemilih Baru & TMS per triwulan</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-3 text-xs font-semibold">
+            <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-red-50 text-red-900 border border-red-200">
+              <span class="w-3 h-0.5 bg-red-800 inline-block"></span> Total Pemilih Aktif
+            </span>
+            <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-800 border border-emerald-200">
+              <span class="w-2.5 h-2.5 rounded-xs bg-emerald-500 inline-block"></span> Pemilih Baru (+)
+            </span>
+            <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-rose-50 text-rose-800 border border-rose-200">
+              <span class="w-2.5 h-2.5 rounded-xs bg-rose-500 inline-block"></span> Pemilih TMS (-)
+            </span>
+          </div>
+        </div>
+        <div class="h-80 sm:h-96">
+          <canvas id="chartTrenPemilih"></canvas>
+        </div>
+      </div>
+
+      <!-- TABEL REKAPITULASI PEMILIH AKTIF PER TRIWULAN (LAKI-LAKI, PEREMPUAN, JUMLAH) -->
+      <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
+        <div class="p-5 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <div>
+            <span class="text-[10px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded bg-sky-100 text-sky-800">Rincian Gender Pemilih Aktif</span>
+            <h2 class="text-base font-extrabold text-slate-900 mt-1" id="home-gender-table-title">Rekapitulasi Pemilih Aktif Per Triwulan (Laki-laki, Perempuan & Jumlah) Tahun 2026</h2>
+            <p class="text-xs text-slate-500">Distribusi pemilih aktif berdasarkan jenis kelamin pada setiap tahapan penetapan triwulan</p>
+          </div>
+          <span class="text-[11px] font-semibold px-3 py-1 rounded-xl bg-slate-100 text-slate-700 self-start sm:self-center">
+            Kabupaten Hulu Sungai Tengah (11 Kecamatan)
+          </span>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-xs text-left border-collapse">
+            <thead>
+              <tr class="bg-slate-100 text-slate-700 border-b border-slate-200 font-bold uppercase">
+                <th class="py-3 px-4 border-r border-slate-200">Periode / Tahapan Penetapan</th>
+                <th class="py-3 px-4 border-r border-slate-200 text-right bg-sky-50/70 text-sky-900">Laki-laki (L)</th>
+                <th class="py-3 px-4 border-r border-slate-200 text-right bg-pink-50/70 text-pink-900">Perempuan (P)</th>
+                <th class="py-3 px-4 border-r border-slate-200 text-right bg-slate-200/70 text-slate-900">Jumlah (L + P)</th>
+                <th class="py-3 px-4 border-r border-slate-200 text-center">Proporsi (L / P)</th>
+                <th class="py-3 px-4 text-right">Perubahan Dari Tahap Sebelumnya</th>
+              </tr>
+            </thead>
+            <tbody id="tbody-home-gender" class="divide-y divide-slate-100 font-num"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- TABEL RINCIAN PEMILIH AKTIF BERDASARKAN JENIS KELAMIN (LK & PR) PER KECAMATAN -->
+      <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
+        <div class="p-5 border-b border-slate-200 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+          <div>
+            <span class="text-[11px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded bg-red-100 text-red-800">Rincian Jenis Kelamin Per Kecamatan</span>
+            <h2 class="text-base sm:text-lg font-extrabold text-slate-900 mt-1" id="jk-table-title">
+              Rincian Pemilih Aktif per Kecamatan — Triwulan I (TW 1) Tahun 2026
+            </h2>
+            <p class="text-xs text-slate-500">Perbandingan jumlah Pemilih Aktif Laki-laki (LK) dan Perempuan (PR) di 11 Kecamatan</p>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2">
+            <!-- Navigasi 4 Bagian Triwulan -->
+            <div class="inline-flex p-1 rounded-xl bg-slate-100 border border-slate-200/80">
+              <button onclick="selectJkTW('TW1')" id="jk-pill-TW1" class="jk-pill px-3.5 py-1.5 rounded-lg text-xs font-bold bg-red-800 text-white shadow-xs transition cursor-pointer">TW 1</button>
+              <button onclick="selectJkTW('TW2')" id="jk-pill-TW2" class="jk-pill px-3.5 py-1.5 rounded-lg text-xs font-bold text-slate-600 hover:text-slate-900 transition cursor-pointer">TW 2</button>
+              <button onclick="selectJkTW('TW3')" id="jk-pill-TW3" class="jk-pill px-3.5 py-1.5 rounded-lg text-xs font-bold text-slate-600 hover:text-slate-900 transition cursor-pointer">TW 3</button>
+              <button onclick="selectJkTW('TW4')" id="jk-pill-TW4" class="jk-pill px-3.5 py-1.5 rounded-lg text-xs font-bold text-slate-600 hover:text-slate-900 transition cursor-pointer">TW 4</button>
+            </div>
+
+            <!-- Tombol Edit (Khusus Mode Admin) -->
+            <button onclick="openJkModal()" class="admin-only hidden px-3.5 py-2 rounded-xl text-xs font-bold bg-amber-500 hover:bg-amber-600 text-slate-950 transition cursor-pointer shadow-xs">
+              ✏️ Edit LK / PR
+            </button>
+          </div>
+        </div>
+
+        <div class="overflow-x-auto">
+          <table class="w-full text-xs text-left border-collapse">
+            <thead>
+              <tr class="bg-slate-100 text-slate-700 border-b border-slate-200 font-bold uppercase">
+                <th class="py-3 px-3 border-r border-slate-200 text-center w-12">NO</th>
+                <th class="py-3 px-4 border-r border-slate-200">KECAMATAN</th>
+                <th class="py-3 px-4 border-r border-slate-200 text-right bg-sky-50/70 text-sky-900">LAKI-LAKI (LK)</th>
+                <th class="py-3 px-4 border-r border-slate-200 text-right bg-pink-50/70 text-pink-900">PEREMPUAN (PR)</th>
+                <th class="py-3 px-4 border-r border-slate-200 text-right bg-slate-200/60 text-slate-900">JUMLAH PEMILIH</th>
+                <th class="py-3 px-4 text-center w-44">RASIO LK / PR</th>
+              </tr>
+            </thead>
+            <tbody id="tbody-pemilih-jk" class="divide-y divide-slate-100 font-num"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 2: REKAP PER TRIWULAN ==================== -->
+    <section id="tab-triwulan" class="hidden space-y-6">
+      <div class="bg-white rounded-2xl p-4 border border-slate-200/80 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div class="flex flex-wrap items-center gap-2">
+          <button onclick="selectTW('TW1')" id="pill-TW1" class="tw-pill px-4 py-2 rounded-xl text-xs font-bold bg-red-800 text-white cursor-pointer shadow-sm">Triwulan I (TW 1)</button>
+          <button onclick="selectTW('TW2')" id="pill-TW2" class="tw-pill px-4 py-2 rounded-xl text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 cursor-pointer">Triwulan II (TW 2)</button>
+          <button onclick="selectTW('TW3')" id="pill-TW3" class="tw-pill px-4 py-2 rounded-xl text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 cursor-pointer">Triwulan III (TW 3)</button>
+          <button onclick="selectTW('TW4')" id="pill-TW4" class="tw-pill px-4 py-2 rounded-xl text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 cursor-pointer">Triwulan IV (TW 4)</button>
+        </div>
+        <div class="flex items-center gap-2">
+          <button onclick="openInputModal()" id="btn-koreksi-tw" class="admin-only hidden px-3.5 py-2 rounded-xl text-xs font-bold bg-amber-500 hover:bg-amber-600 text-slate-950 transition cursor-pointer shadow-xs">
+            + Koreksi / Input Data
+          </button>
+          <button onclick="exportCSV('quarter')" class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-slate-800 hover:bg-slate-900 text-white transition cursor-pointer">
+            ⬇️ Ekspor CSV
+          </button>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-4 gap-4" id="tw-summary-cards"></div>
+
+      <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
+        <div class="p-5 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <div>
+            <h3 class="text-base font-bold text-slate-900" id="tw-table-title">Rincian Rekapitulasi PDPB Triwulan I Tahun 2026</h3>
+            <p class="text-xs text-slate-500">Rincian lengkap Pemilih Baru, TMS, 4 Elemen Ubah Data, serta Pemilih Akhir (Laki-laki, Perempuan, Total)</p>
+          </div>
+          <input type="text" id="search-kec" onkeyup="renderTWTable()" placeholder="Cari kecamatan..." class="px-3 py-1.5 text-xs border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-red-800">
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-xs text-left border-collapse">
+            <thead>
+              <tr class="bg-slate-100 text-slate-700 border-b border-slate-200 font-bold uppercase">
+                <th rowspan="2" class="py-2.5 px-2.5 border-r border-slate-200 text-center">No</th>
+                <th rowspan="2" class="py-2.5 px-3 border-r border-slate-200">Kecamatan</th>
+                <th rowspan="2" class="py-2.5 px-2.5 border-r border-slate-200 text-right">Pemilih Awal</th>
+                <th colspan="3" class="py-2 px-2 border-r border-slate-200 text-center bg-emerald-50 text-emerald-800">1. Pemilih Baru</th>
+                <th colspan="6" class="py-2 px-2 border-r border-slate-200 text-center bg-rose-50 text-rose-800">2. Pemilih Tidak Memenuhi Syarat (TMS)</th>
+                <th colspan="5" class="py-2 px-2 border-r border-slate-200 text-center bg-amber-50 text-amber-800">3. Rincian Ubah Data</th>
+                <th colspan="3" class="py-2 px-2 text-center bg-slate-200/80 text-slate-900">4. Pemilih Akhir</th>
+                <th rowspan="2" class="admin-only hidden py-2.5 px-2.5 border-l border-slate-200 text-center bg-slate-100">Aksi</th>
+              </tr>
+              <tr class="bg-slate-50 text-[11px] text-slate-600 border-b border-slate-200 font-semibold">
+                <th class="py-2 px-2 text-right text-emerald-700 bg-emerald-50/40">Potensial</th>
+                <th class="py-2 px-2 text-right text-emerald-700 bg-emerald-50/40">Pindom</th>
+                <th class="py-2 px-2 text-right border-r border-slate-200 font-bold text-emerald-800 bg-emerald-100/50">Jumlah</th>
+                <th class="py-2 px-2 text-right text-rose-700 bg-rose-50/40">Meninggal</th>
+                <th class="py-2 px-2 text-right text-rose-700 bg-rose-50/40">Keluar</th>
+                <th class="py-2 px-2 text-right text-rose-700 bg-rose-50/40">Ganda</th>
+                <th class="py-2 px-2 text-right text-rose-700 bg-rose-50/40">TNI</th>
+                <th class="py-2 px-2 text-right text-rose-700 bg-rose-50/40">Polri</th>
+                <th class="py-2 px-2 text-right border-r border-slate-200 font-bold text-rose-800 bg-rose-100/50">Jumlah</th>
+                <th class="py-2 px-2 text-right text-amber-700 bg-amber-50/40">KK</th>
+                <th class="py-2 px-2 text-right text-amber-700 bg-amber-50/40">Nama</th>
+                <th class="py-2 px-2 text-right text-amber-700 bg-amber-50/40">Tpt Lahir</th>
+                <th class="py-2 px-2 text-right text-amber-700 bg-amber-50/40">Sts Kawin</th>
+                <th class="py-2 px-2 text-right border-r border-slate-200 font-bold text-amber-800 bg-amber-100/50">Jumlah</th>
+                <th class="py-2 px-2 text-right text-sky-800 bg-sky-50/60">L</th>
+                <th class="py-2 px-2 text-right text-pink-800 bg-pink-50/60">P</th>
+                <th class="py-2 px-2 text-right font-extrabold text-slate-900 bg-slate-200/60">Total</th>
+              </tr>
+            </thead>
+            <tbody id="tbody-triwulan" class="divide-y divide-slate-100 font-num"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 3: REKAPITULASI ==================== -->
+    <section id="tab-rekapitulasi" class="hidden space-y-6">
+      <div class="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-sm flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+        <div>
+          <span class="text-[11px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded bg-red-100 text-red-800">Filter Wilayah & Periode Rekapitulasi</span>
+          <h2 class="text-base font-extrabold text-slate-900 mt-1" id="rekap-scope-title">Rekapitulasi PDPB 2026 — Seluruh Kabupaten (11 Kecamatan) • Semua Triwulan (TW 1 – TW 4)</h2>
+        </div>
+        <div class="flex flex-wrap items-center gap-3 shrink-0">
+          <div class="flex items-center gap-2">
+            <label for="filter-rekap-tw" class="text-xs font-bold text-slate-700 whitespace-nowrap">Triwulan:</label>
+            <select id="filter-rekap-tw" onchange="onFilterRekapChange()" class="px-3.5 py-2 text-xs font-bold border border-slate-300 rounded-xl bg-slate-50 text-slate-900 focus:outline-none focus:ring-2 focus:ring-red-800 cursor-pointer">
+              <option value="ALL">Semua Triwulan (1 Tahun)</option>
+              <option value="TW1">Triwulan I (TW 1)</option>
+              <option value="TW2">Triwulan II (TW 2)</option>
+              <option value="TW3">Triwulan III (TW 3)</option>
+              <option value="TW4">Triwulan IV (TW 4)</option>
+            </select>
+          </div>
+          <div class="flex items-center gap-2">
+            <label for="filter-rekap-kec" class="text-xs font-bold text-slate-700 whitespace-nowrap">Kecamatan:</label>
+            <select id="filter-rekap-kec" onchange="onFilterRekapChange()" class="px-3.5 py-2 text-xs font-bold border border-slate-300 rounded-xl bg-slate-50 text-slate-900 focus:outline-none focus:ring-2 focus:ring-red-800 cursor-pointer">
+              <option value="ALL">Semua Kecamatan (Kab. Hulu Sungai Tengah)</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <!-- 1. RINCIAN PROGRES PERTAHAPAN -->
+      <div class="bg-white rounded-2xl p-5 sm:p-6 border border-slate-200/80 shadow-sm">
+        <div class="pb-3 border-b border-slate-100">
+          <span class="text-[11px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded bg-red-100 text-red-800">1. Rincian Progres Pertahapan</span>
+          <h2 class="text-base font-extrabold text-slate-900 mt-1" id="waterfall-title">Progres Pertahapan Pelaksanaan PDPB</h2>
+        </div>
+        <div class="mt-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3" id="waterfall-cards"></div>
+      </div>
+
+      <!-- 2. DINAMIKA & 3. KOMPOSISI TMS -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <div class="lg:col-span-6 bg-white rounded-2xl p-5 border border-slate-200/80 shadow-sm">
+          <div class="mb-4">
+            <span class="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-slate-100 text-slate-700">2. Dinamika Triwulan</span>
+            <h2 class="text-base font-bold text-slate-900 mt-1">Dinamika Perubahan Data Per Triwulan</h2>
+            <p class="text-xs text-slate-500">Perbandingan Pemilih Baru, TMS, dan Ubah Data (TW 1 – TW 4)</p>
+          </div>
+          <div class="h-64">
+            <canvas id="chartDinamikaTW"></canvas>
+          </div>
+        </div>
+
+        <div class="lg:col-span-6 bg-white rounded-2xl p-5 border border-slate-200/80 shadow-sm">
+          <div class="mb-4">
+            <span class="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-rose-100 text-rose-800">3. Kategori TMS</span>
+            <h2 class="text-base font-bold text-slate-900 mt-1">Komposisi Kategori Pemilih TMS</h2>
+            <p class="text-xs text-slate-500">Distribusi penyebab Tidak Memenuhi Syarat</p>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 items-center">
+            <div class="h-56">
+              <canvas id="chartKomposisiTMS"></canvas>
+            </div>
+            <div class="space-y-2 text-xs" id="tms-legend-list"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 4. BARU & UBAH DATA + 5. SEBARAN WILAYAH -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <div class="lg:col-span-5 bg-white rounded-2xl p-5 border border-slate-200/80 shadow-sm">
+          <div class="mb-4">
+            <span class="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-emerald-100 text-emerald-800">4. Baru & Ubah Data</span>
+            <h2 class="text-base font-bold text-slate-900 mt-1">Komposisi Pemilih Baru & Rincian Ubah Data</h2>
+            <p class="text-xs text-slate-500">Rincian sumber Pemilih Baru dan 4 Elemen Ubah Data</p>
+          </div>
+          <div class="h-64">
+            <canvas id="chartKomposisiBaruUbah"></canvas>
+          </div>
+        </div>
+
+        <div class="lg:col-span-7 bg-white rounded-2xl p-5 border border-slate-200/80 shadow-sm">
+          <div class="mb-4">
+            <span class="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-amber-100 text-amber-800">5. Sebaran Wilayah</span>
+            <h2 class="text-base font-bold text-slate-900 mt-1">Grafik Sebaran Mutasi Pemilih Berdasarkan Kecamatan</h2>
+            <p class="text-xs text-slate-500">Perbandingan volume Pemilih Baru, Pemilih TMS, dan Ubah Data</p>
+          </div>
+          <div class="h-64">
+            <canvas id="chartKecamatan"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <!-- 6. TABEL REKAP PEMILIH AKTIF PER KECAMATAN TIAP TRIWULAN (LK | PR | JUMLAH) -->
+      <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
+        <div class="p-5 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <span class="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-sky-100 text-sky-800">6. Rekap Pemilih Aktif Per Kecamatan</span>
+            <h2 class="text-base font-bold text-slate-900 mt-1" id="aktif-kec-table-title">Rekapitulasi Pemilih Aktif Per Kecamatan Tiap Triwulan (LK | PR | Jumlah) Tahun 2026</h2>
+            <p class="text-xs text-slate-500">Perbandingan jumlah Pemilih Aktif Laki-laki (LK), Perempuan (PR), dan Total (Jumlah) pada TW 1, TW 2, TW 3, dan TW 4</p>
+          </div>
+          <button onclick="exportCSV('aktif_tw')" class="inline-flex items-center gap-2 px-4 py-2 bg-sky-800 hover:bg-sky-900 text-white text-xs font-semibold rounded-xl transition cursor-pointer shrink-0">
+            ⬇️ Unduh CSV Aktif TW 1–4
+          </button>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-xs text-left border-collapse">
+            <thead>
+              <tr class="bg-slate-100 text-slate-700 border-b border-slate-200 font-bold uppercase">
+                <th rowspan="2" class="py-2.5 px-2.5 border-r border-slate-200 text-center">No</th>
+                <th rowspan="2" class="py-2.5 px-3 border-r border-slate-200">Kecamatan</th>
+                <th colspan="3" class="py-2 px-2 border-r border-slate-200 text-center bg-sky-50 text-sky-900">TW 1</th>
+                <th colspan="3" class="py-2 px-2 border-r border-slate-200 text-center bg-indigo-50 text-indigo-900">TW 2</th>
+                <th colspan="3" class="py-2 px-2 border-r border-slate-200 text-center bg-emerald-50 text-emerald-900">TW 3</th>
+                <th colspan="3" class="py-2 px-2 text-center bg-amber-50 text-amber-950">TW 4</th>
+              </tr>
+              <tr class="bg-slate-50 text-[11px] text-slate-600 border-b border-slate-200 font-semibold">
+                <th class="py-2 px-2 text-right text-sky-800 bg-sky-50/40">LK</th>
+                <th class="py-2 px-2 text-right text-pink-800 bg-sky-50/40">PR</th>
+                <th class="py-2 px-2 text-right border-r border-slate-200 font-extrabold text-slate-900 bg-sky-100/60">Jumlah</th>
+
+                <th class="py-2 px-2 text-right text-sky-800 bg-indigo-50/40">LK</th>
+                <th class="py-2 px-2 text-right text-pink-800 bg-indigo-50/40">PR</th>
+                <th class="py-2 px-2 text-right border-r border-slate-200 font-extrabold text-slate-900 bg-indigo-100/60">Jumlah</th>
+
+                <th class="py-2 px-2 text-right text-sky-800 bg-emerald-50/40">LK</th>
+                <th class="py-2 px-2 text-right text-pink-800 bg-emerald-50/40">PR</th>
+                <th class="py-2 px-2 text-right border-r border-slate-200 font-extrabold text-slate-900 bg-emerald-100/60">Jumlah</th>
+
+                <th class="py-2 px-2 text-right text-sky-800 bg-amber-50/40">LK</th>
+                <th class="py-2 px-2 text-right text-pink-800 bg-amber-50/40">PR</th>
+                <th class="py-2 px-2 text-right font-extrabold text-slate-900 bg-amber-100/70">Jumlah</th>
+              </tr>
+            </thead>
+            <tbody id="tbody-aktif-per-kecamatan" class="divide-y divide-slate-100 font-num"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- 7. TABEL RESUME -->
+      <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
+        <div class="p-5 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <span class="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-slate-200 text-slate-800">7. Resume Rekapitulasi Mutasi</span>
+            <h2 class="text-base font-bold text-slate-900 mt-1" id="resume-table-title">Tabel Resume Pelaksanaan PDPB Tahun 2026</h2>
+            <p class="text-xs text-slate-500">Rekapitulasi menyeluruh mencakup rincian Pemilih Baru, TMS, Ubah Data, serta Pemilih Akhir (L / P / Total)</p>
+          </div>
+          <button onclick="exportCSV('annual')" class="inline-flex items-center gap-2 px-4 py-2 bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-semibold rounded-xl transition cursor-pointer shrink-0">
+            ⬇️ Unduh Resume CSV
+          </button>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-xs text-left border-collapse">
+            <thead>
+              <tr class="bg-slate-100 text-slate-700 border-b border-slate-200 font-bold uppercase">
+                <th rowspan="2" class="py-2.5 px-2.5 border-r border-slate-200 text-center">No</th>
+                <th rowspan="2" class="py-2.5 px-3 border-r border-slate-200">Kecamatan</th>
+                <th rowspan="2" class="py-2.5 px-2.5 border-r border-slate-200 text-right">Pemilih Awal</th>
+                <th colspan="3" class="py-2 px-2 border-r border-slate-200 text-center bg-emerald-50 text-emerald-800">Pemilih Baru</th>
+                <th colspan="4" class="py-2 px-2 border-r border-slate-200 text-center bg-rose-50 text-rose-800">Pemilih TMS</th>
+                <th colspan="5" class="py-2 px-2 border-r border-slate-200 text-center bg-amber-50 text-amber-800">Rincian Ubah Data</th>
+                <th colspan="3" class="py-2 px-2 border-r border-slate-200 text-center bg-slate-200/80 text-slate-900">Pemilih Akhir</th>
+                <th rowspan="2" class="py-2.5 px-2.5 text-right">Selisih (+/-)</th>
+              </tr>
+              <tr class="bg-slate-50 text-[11px] text-slate-600 border-b border-slate-200 font-semibold">
+                <th class="py-2 px-2 text-right text-emerald-700 bg-emerald-50/40">Potensial</th>
+                <th class="py-2 px-2 text-right text-emerald-700 bg-emerald-50/40">Pindom</th>
+                <th class="py-2 px-2 text-right border-r border-slate-200 font-bold text-emerald-800 bg-emerald-100/50">Total</th>
+                <th class="py-2 px-2 text-right text-rose-700 bg-rose-50/40">Meninggal</th>
+                <th class="py-2 px-2 text-right text-rose-700 bg-rose-50/40">Keluar</th>
+                <th class="py-2 px-2 text-right text-rose-700 bg-rose-50/40">Dup/TNI/Pol</th>
+                <th class="py-2 px-2 text-right border-r border-slate-200 font-bold text-rose-800 bg-rose-100/50">Total</th>
+                <th class="py-2 px-2 text-right text-amber-700 bg-amber-50/40">KK</th>
+                <th class="py-2 px-2 text-right text-amber-700 bg-amber-50/40">Nama</th>
+                <th class="py-2 px-2 text-right text-amber-700 bg-amber-50/40">Tpt Lahir</th>
+                <th class="py-2 px-2 text-right text-amber-700 bg-amber-50/40">Sts Kawin</th>
+                <th class="py-2 px-2 text-right border-r border-slate-200 font-bold text-amber-800 bg-amber-100/50">Total</th>
+                <th class="py-2 px-2 text-right text-sky-800 bg-sky-50/60">L</th>
+                <th class="py-2 px-2 text-right text-pink-800 bg-pink-50/60">P</th>
+                <th class="py-2 px-2 text-right border-r border-slate-200 font-extrabold text-slate-900 bg-slate-200/60">Total</th>
+              </tr>
+            </thead>
+            <tbody id="tbody-resume-tahunan" class="divide-y divide-slate-100 font-num"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 4: DOKUMEN PLENO (BA & SK) ==================== -->
+    <section id="tab-pleno" class="hidden space-y-6">
+      <div class="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div>
+          <h2 class="text-base font-bold text-slate-900" id="pleno-header-title">Arsip & Pratinjau Dokumen Rapat Pleno PDPB Tahun 2026</h2>
+          <p class="text-xs text-slate-500 mt-0.5" id="pleno-desc-text">Pratinjau arsip Berita Acara (BA) dan Surat Keputusan (SK) Rapat Pleno PDPB setiap triwulan.</p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2 shrink-0">
+          <span id="pleno-viewer-notice" class="text-[11px] font-semibold px-3 py-1.5 rounded-xl bg-sky-50 text-sky-800 border border-sky-200">
+            👁️ Mode Guest: Unggah & ubah tanggal terkunci
+          </span>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-12 gap-5 items-start">
+        <div class="md:col-span-5 space-y-4" id="pleno-cards-container"></div>
+
+        <div class="md:col-span-7 md:sticky md:top-24 bg-white rounded-2xl border border-slate-200/80 shadow-sm flex flex-col overflow-hidden">
+          <div class="p-3.5 bg-slate-900 text-white flex flex-wrap items-center justify-between gap-2.5">
+            <div class="flex items-center gap-2.5 min-w-0 flex-1">
+              <span class="px-2 py-0.5 rounded bg-amber-500 text-slate-950 text-[11px] font-extrabold shrink-0">PREVIU DOKUMEN</span>
+              <div class="min-w-0">
+                <span id="preview-doc-title" class="text-xs sm:text-sm font-semibold block truncate">Belum ada dokumen dipilih</span>
+                <span id="preview-doc-meta" class="text-[11px] text-amber-300 hidden"></span>
+              </div>
+            </div>
+            <div class="flex items-center gap-1.5 shrink-0">
+              <a id="preview-download-btn" href="#" target="_blank" class="hidden px-3 py-1.5 rounded-lg bg-white/15 hover:bg-white/25 text-xs font-semibold transition shrink-0">
+                ⬇️ Unduh / Tab Baru
+              </a>
+            </div>
+          </div>
+          <div id="preview-viewport" class="h-[480px] sm:h-[540px] bg-slate-100 flex items-center justify-center p-3 overflow-hidden">
+            <div class="text-center max-w-sm space-y-2">
+              <div class="w-14 h-14 rounded-2xl bg-slate-200 text-slate-500 flex items-center justify-center mx-auto text-2xl">📄</div>
+              <p class="text-sm font-bold text-slate-700">Panel Pratinjau Berita Acara & SK</p>
+              <p class="text-xs text-slate-500">Klik tombol <strong>"👁️ Previu"</strong> pada kartu Berita Acara atau SK di sebelah kiri untuk melihat dokumen secara langsung.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 5: SARAN PERBAIKAN BAWASLU ==================== -->
+    <section id="tab-bawaslu" class="hidden space-y-6">
+      <div class="grid grid-cols-1 sm:grid-cols-4 gap-4">
+        <div class="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-sm">
+          <p class="text-xs font-semibold text-slate-500 uppercase">Total Surat Rekomendasi</p>
+          <p class="text-2xl font-extrabold font-num text-slate-900 mt-1" id="baw-kpi-surat">0 Surat Resmi</p>
+          <p class="text-xs text-slate-500 mt-1">Rekapitulasi Masukan Bawaslu</p>
+        </div>
+        <div class="bg-white rounded-2xl p-5 border border-rose-200/80 shadow-sm">
+          <p class="text-xs font-semibold text-rose-700 uppercase">Saran TMS (Meninggal & Keluar)</p>
+          <p class="text-2xl font-extrabold font-num text-rose-700 mt-1" id="baw-kpi-tms">0 Pemilih</p>
+          <p class="text-xs font-num text-slate-500 mt-1" id="baw-kpi-tms-sub">Meninggal: 0 | Pindah Keluar: 0</p>
+        </div>
+        <div class="bg-white rounded-2xl p-5 border border-emerald-200/80 shadow-sm">
+          <p class="text-xs font-semibold text-emerald-700 uppercase">Saran Baru & Pindah Masuk</p>
+          <p class="text-2xl font-extrabold font-num text-emerald-700 mt-1" id="baw-kpi-baru">0 Pemilih</p>
+          <p class="text-xs font-num text-slate-500 mt-1" id="baw-kpi-baru-sub">Pemilih Baru: 0 | Pindah Masuk: 0</p>
+        </div>
+        <div class="bg-white rounded-2xl p-5 border border-amber-200/80 shadow-sm">
+          <p class="text-xs font-semibold text-amber-700 uppercase">Status Tindak Lanjut</p>
+          <p class="text-2xl font-extrabold text-amber-700 mt-1">100% Diverifikasi</p>
+          <p class="text-xs text-slate-500 mt-1">Sesuai hasil pencermatan faktual</p>
+        </div>
+      </div>
+
+      <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
+        <div class="p-5 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <h2 class="text-base font-bold text-slate-900" id="baw-table-title">Rekapitulasi Saran Perbaikan Bawaslu Tahun 2026</h2>
+            <p class="text-xs text-slate-500">Catatan masukan Bawaslu dan hasil tindak lanjut KPU dalam penyusunan PDPB</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2 shrink-0">
+            <button onclick="openBawasluModal()" id="btn-add-bawaslu" class="admin-only hidden px-4 py-2 bg-red-800 hover:bg-red-900 text-white text-xs font-bold rounded-xl transition cursor-pointer shadow-xs">
+              + Tambah Catatan Bawaslu
+            </button>
+          </div>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-xs text-left border-collapse">
+            <thead>
+              <tr class="bg-slate-100 text-slate-700 border-b border-slate-200 font-bold uppercase">
+                <th class="py-3 px-3 text-center">No</th>
+                <th class="py-3 px-3">Tahapan PDPB</th>
+                <th class="py-3 px-3">Nomor & Tanggal Surat</th>
+                <th class="py-3 px-3 text-center">Meninggal</th>
+                <th class="py-3 px-3 text-center">Pindah Keluar</th>
+                <th class="py-3 px-3 text-center">Pemilih Baru</th>
+                <th class="py-3 px-3 text-center">Pindah Masuk</th>
+                <th class="py-3 px-3">Keterangan & Hasil Tindak Lanjut</th>
+                <th id="th-bawaslu-aksi" class="admin-only hidden py-3 px-3 text-center">Aksi</th>
+              </tr>
+            </thead>
+            <tbody id="tbody-bawaslu" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- FOOTER -->
+  <footer class="bg-white border-t border-slate-200 py-4 px-4 sm:px-6 text-center text-xs text-slate-500">
+    Sistem Informasi Rekapitulasi PDPB • Komisi Pemilihan Umum Kabupaten Hulu Sungai Tengah
+  </footer>
+
+  <!-- ==================== MODAL INPUT / EDIT PEMILIH AKTIF LK & PR PER TRIWULAN ==================== -->
+  <div id="modal-pemilih-jk" class="fixed inset-0 bg-slate-950/60 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-2xl w-full p-6 shadow-2xl space-y-4 max-h-[90vh] flex flex-col">
+      <div class="flex items-center justify-between border-b border-slate-200 pb-3 shrink-0">
+        <div>
+          <h3 class="text-base font-bold text-slate-900" id="modal-jk-title">Input / Edit Pemilih Aktif LK & PR — TW 1</h3>
+          <p class="text-xs text-slate-500">Masukkan jumlah pemilih Laki-laki dan Perempuan untuk setiap kecamatan</p>
+        </div>
+        <button onclick="closeJkModal()" class="text-slate-400 hover:text-slate-700 font-bold text-lg cursor-pointer">&times;</button>
+      </div>
+
+      <div class="overflow-y-auto flex-1 pr-1">
+        <table class="w-full text-xs border-collapse">
+          <thead class="sticky top-0 bg-slate-100 text-slate-700 font-bold uppercase border-b border-slate-200">
+            <tr>
+              <th class="py-2.5 px-3 text-left">Kecamatan</th>
+              <th class="py-2.5 px-3 text-right text-sky-900">Laki-laki (LK)</th>
+              <th class="py-2.5 px-3 text-right text-pink-900">Perempuan (PR)</th>
+              <th class="py-2.5 px-3 text-right">Jumlah</th>
+            </tr>
+          </thead>
+          <tbody id="tbody-modal-jk" class="divide-y divide-slate-100 font-num"></tbody>
+        </table>
+      </div>
+
+      <div class="flex justify-end gap-2 pt-3 border-t border-slate-200 shrink-0">
+        <button onclick="closeJkModal()" class="px-4 py-2 rounded-xl text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 cursor-pointer">Batal</button>
+        <button onclick="saveJkModal()" class="px-4 py-2 rounded-xl text-xs font-bold bg-red-800 hover:bg-red-900 text-white cursor-pointer">💾 Simpan ke Google Sheets</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL 1: LOGIN MODE ADMIN ==================== -->
+  <div id="modal-auth" class="fixed inset-0 bg-slate-950/70 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-sm w-full p-6 shadow-2xl space-y-4">
+      <div id="auth-login-view" class="space-y-4">
+        <div class="flex items-center justify-between">
+          <h3 class="text-base font-extrabold text-slate-900">🔐 Masuk Mode Admin</h3>
+          <button onclick="closeAuthModal()" class="text-slate-400 hover:text-slate-700 text-lg font-bold cursor-pointer">&times;</button>
+        </div>
+        <p class="text-xs text-slate-600">Masukkan kata sandi operator KPU untuk mengaktifkan penambahan tahun pelaksanaan (2027+), edit data, unggah dokumen pleno, dan pengelolaan saran Bawaslu.</p>
+        <div>
+          <input type="password" id="auth-password-input" onkeydown="if(event.key==='Enter') submitAdminLogin()" placeholder="Masukkan kode akses..." class="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-red-800">
+          <p id="auth-error-msg" class="text-xs text-rose-600 font-semibold mt-1.5 hidden">⚠️ Kode akses salah. Silakan coba lagi.</p>
+        </div>
+        <div class="flex justify-end gap-2">
+          <button onclick="closeAuthModal()" class="px-4 py-2 rounded-xl text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 cursor-pointer">Batal</button>
+          <button onclick="submitAdminLogin()" class="px-4 py-2 rounded-xl text-xs font-bold bg-red-800 hover:bg-red-900 text-white cursor-pointer">Aktifkan Admin</button>
+        </div>
+      </div>
+
+      <div id="auth-logout-view" class="hidden space-y-4">
+        <div class="flex items-center justify-between">
+          <h3 class="text-base font-extrabold text-emerald-800">🔓 Mode Admin Aktif</h3>
+          <button onclick="closeAuthModal()" class="text-slate-400 hover:text-slate-700 text-lg font-bold cursor-pointer">&times;</button>
+        </div>
+        <p class="text-xs text-slate-600">Anda sedang berada pada Mode Admin (hak akses penuh CRUD & Tambah Tahun). Kembali ke Mode Guest untuk mengunci layar dari perubahan data.</p>
+        <div class="flex justify-end gap-2">
+          <button onclick="closeAuthModal()" class="px-4 py-2 rounded-xl text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 cursor-pointer">Tutup</button>
+          <button onclick="logoutToViewer()" class="px-4 py-2 rounded-xl text-xs font-bold bg-slate-900 hover:bg-slate-800 text-white cursor-pointer">Kembali ke Mode Guest</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL TAMBAH TAHUN PELAKSANAAN (2027+) ==================== -->
+  <div id="modal-add-year" class="fixed inset-0 bg-slate-950/70 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl space-y-4">
+      <div class="flex items-center justify-between border-b border-slate-200 pb-3">
+        <h3 class="text-base font-extrabold text-slate-900">📅 Tambah Tahun Pelaksanaan PDPB</h3>
+        <button onclick="closeAddYearModal()" class="text-slate-400 hover:text-slate-700 text-xl font-bold cursor-pointer">&times;</button>
+      </div>
+      <p class="text-xs text-slate-600 leading-relaxed">
+        Sistem akan membuat ruang kerja baru untuk seluruh menu (<strong>Home</strong>, <strong>Rekap Per Triwulan</strong>, <strong>Rekapitulasi</strong>, <strong>Dokumen Pleno</strong>, dan <strong>Saran Bawaslu</strong>) dan secara otomatis menarik <strong>Pemilih Akhir TW 4 tahun sebelumnya</strong> sebagai basis awal TW 1 tahun baru.
+      </p>
+      <div>
+        <label class="block text-xs font-bold text-slate-700 mb-1">Tahun Pelaksanaan Baru</label>
+        <input type="number" id="inp-new-year" value="2027" min="2027" max="2040" class="w-full px-3.5 py-2.5 text-sm font-bold font-num border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-red-800">
+      </div>
+      <div class="flex justify-end gap-2 pt-2">
+        <button onclick="closeAddYearModal()" class="px-4 py-2 rounded-xl text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 cursor-pointer">Batal</button>
+        <button onclick="submitNewYear()" class="px-4 py-2 rounded-xl text-xs font-bold bg-red-800 hover:bg-red-900 text-white cursor-pointer shadow-sm">✅ Buat Tahun Pelaksanaan</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL 2: INPUT / KOREKSI DATA KECAMATAN ==================== -->
+  <div id="modal-input" class="fixed inset-0 bg-slate-950/70 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-2xl w-full max-h-[90vh] overflow-y-auto p-6 shadow-2xl space-y-5">
+      <div class="flex items-center justify-between border-b border-slate-200 pb-3">
+        <div>
+          <span class="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-amber-100 text-amber-800" id="modal-input-tw">TRIWULAN I (TW 1)</span>
+          <h3 class="text-base font-extrabold text-slate-900 mt-1">Koreksi / Pembaruan Data Pemilih Kecamatan</h3>
+        </div>
+        <button onclick="closeInputModal()" class="text-slate-400 hover:text-slate-700 text-xl font-bold cursor-pointer">&times;</button>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 bg-slate-50 p-3.5 rounded-xl border border-slate-200">
+        <div>
+          <label class="block text-[11px] font-bold text-slate-600 mb-1">Pilih Kecamatan</label>
+          <select id="inp-kec" onchange="loadKecToModal()" class="w-full px-3 py-2 text-xs font-bold border border-slate-300 rounded-lg bg-white"></select>
+        </div>
+        <div>
+          <label class="block text-[11px] font-bold text-slate-600 mb-1">Pemilih Awal (Otomatis Berantai)</label>
+          <input type="text" id="inp-awal" readonly class="w-full px-3 py-2 text-xs font-bold font-num border border-slate-200 rounded-lg bg-slate-100 text-slate-700">
+        </div>
+      </div>
+
+      <div class="space-y-4">
+        <div class="p-3.5 rounded-xl bg-emerald-50/60 border border-emerald-200 space-y-2.5">
+          <p class="text-xs font-extrabold text-emerald-900">1. Pemilih Baru (+)</p>
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="block text-[11px] font-semibold text-slate-700 mb-1">Pemilih Baru Potensial</label>
+              <input type="number" min="0" id="inp-baru-pot" oninput="recalcModalGenderPreview()" class="w-full px-3 py-1.5 text-xs font-num border border-slate-300 rounded-lg bg-white">
+            </div>
+            <div>
+              <label class="block text-[11px] font-semibold text-slate-700 mb-1">Pindah Domisili Masuk</label>
+              <input type="number" min="0" id="inp-baru-in" oninput="recalcModalGenderPreview()" class="w-full px-3 py-1.5 text-xs font-num border border-slate-300 rounded-lg bg-white">
+            </div>
+          </div>
+        </div>
+
+        <div class="p-3.5 rounded-xl bg-rose-50/60 border border-rose-200 space-y-2.5">
+          <p class="text-xs font-extrabold text-rose-900">2. Pemilih Tidak Memenuhi Syarat / TMS (-)</p>
+          <div class="grid grid-cols-2 sm:grid-cols-5 gap-2.5">
+            <div>
+              <label class="block text-[11px] font-semibold text-slate-700 mb-1">Meninggal</label>
+              <input type="number" min="0" id="inp-tms-die" oninput="recalcModalGenderPreview()" class="w-full px-2.5 py-1.5 text-xs font-num border border-slate-300 rounded-lg bg-white">
+            </div>
+            <div>
+              <label class="block text-[11px] font-semibold text-slate-700 mb-1">Pindah Keluar</label>
+              <input type="number" min="0" id="inp-tms-out" oninput="recalcModalGenderPreview()" class="w-full px-2.5 py-1.5 text-xs font-num border border-slate-300 rounded-lg bg-white">
+            </div>
+            <div>
+              <label class="block text-[11px] font-semibold text-slate-700 mb-1">Ganda</label>
+              <input type="number" min="0" id="inp-tms-dup" oninput="recalcModalGenderPreview()" class="w-full px-2.5 py-1.5 text-xs font-num border border-slate-300 rounded-lg bg-white">
+            </div>
+            <div>
+              <label class="block text-[11px] font-semibold text-slate-700 mb-1">TNI</label>
+              <input type="number" min="0" id="inp-tms-tni" oninput="recalcModalGenderPreview()" class="w-full px-2.5 py-1.5 text-xs font-num border border-slate-300 rounded-lg bg-white">
+            </div>
+            <div>
+              <label class="block text-[11px] font-semibold text-slate-700 mb-1">Polri</label>
+              <input type="number" min="0" id="inp-tms-polri" oninput="recalcModalGenderPreview()" class="w-full px-2.5 py-1.5 text-xs font-num border border-slate-300 rounded-lg bg-white">
+            </div>
+          </div>
+        </div>
+
+        <div class="p-3.5 rounded-xl bg-amber-50/60 border border-amber-200 space-y-2.5">
+          <p class="text-xs font-extrabold text-amber-900">3. Rincian Elemen Ubah Data</p>
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+            <div>
+              <label class="block text-[11px] font-semibold text-slate-700 mb-1">Ubah KK</label>
+              <input type="number" min="0" id="inp-ubah-kk" class="w-full px-2.5 py-1.5 text-xs font-num border border-slate-300 rounded-lg bg-white">
+            </div>
+            <div>
+              <label class="block text-[11px] font-semibold text-slate-700 mb-1">Ubah Nama</label>
+              <input type="number" min="0" id="inp-ubah-nama" class="w-full px-2.5 py-1.5 text-xs font-num border border-slate-300 rounded-lg bg-white">
+            </div>
+            <div>
+              <label class="block text-[11px] font-semibold text-slate-700 mb-1">Tempat Lahir</label>
+              <input type="number" min="0" id="inp-ubah-tpt" class="w-full px-2.5 py-1.5 text-xs font-num border border-slate-300 rounded-lg bg-white">
+            </div>
+            <div>
+              <label class="block text-[11px] font-semibold text-slate-700 mb-1">Status Kawin</label>
+              <input type="number" min="0" id="inp-ubah-kawin" class="w-full px-2.5 py-1.5 text-xs font-num border border-slate-300 rounded-lg bg-white">
+            </div>
+          </div>
+        </div>
+
+        <div class="p-3.5 rounded-xl bg-sky-50/70 border border-sky-200 space-y-2.5">
+          <div class="flex items-center justify-between">
+            <p class="text-xs font-extrabold text-sky-900">4. Rincian Pemilih Akhir Menurut Jenis Kelamin (L / P)</p>
+            <span class="text-[11px] font-bold font-num px-2 py-0.5 rounded bg-slate-900 text-amber-300" id="inp-akhir-total-badge">Total: 0</span>
+          </div>
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="block text-[11px] font-semibold text-sky-900 mb-1">Laki-laki (L)</label>
+              <input type="number" min="0" id="inp-akhir-l" oninput="syncFemaleFromMale()" class="w-full px-3 py-1.5 text-xs font-bold font-num border border-sky-300 rounded-lg bg-white">
+            </div>
+            <div>
+              <label class="block text-[11px] font-semibold text-pink-900 mb-1">Perempuan (P — Otomatis)</label>
+              <input type="number" min="0" id="inp-akhir-p" readonly class="w-full px-3 py-1.5 text-xs font-bold font-num border border-pink-200 rounded-lg bg-pink-50/60 text-pink-950">
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="flex justify-end gap-2 pt-2 border-t border-slate-200">
+        <button onclick="closeInputModal()" class="px-4 py-2 rounded-xl text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 cursor-pointer">Batal</button>
+        <button onclick="saveKecModal()" class="px-5 py-2 rounded-xl text-xs font-bold bg-red-800 hover:bg-red-900 text-white cursor-pointer shadow-sm">💾 Simpan & Hitung Ulang</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL 3: TAMBAH / EDIT SARAN BAWASLU ==================== -->
+  <div id="modal-bawaslu" class="fixed inset-0 bg-slate-950/70 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-lg w-full max-h-[90vh] overflow-y-auto p-6 shadow-2xl space-y-4">
+      <div class="flex items-center justify-between border-b border-slate-200 pb-3">
+        <h3 class="text-base font-extrabold text-slate-900" id="modal-baw-title">Tambah Catatan Saran Perbaikan Bawaslu</h3>
+        <button onclick="closeBawasluModal()" class="text-slate-400 hover:text-slate-700 text-xl font-bold cursor-pointer">&times;</button>
+      </div>
+      <input type="hidden" id="baw-edit-id">
+      <div class="space-y-3">
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">Tahapan PDPB</label>
+          <input type="text" id="baw-tahapan" placeholder="Contoh: Saran Perbaikan Pemilih pada Penyelenggaraan PDPB Triwulan I Tahun 2027" class="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg">
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Nomor Surat Bawaslu</label>
+            <input type="text" id="baw-nomor" placeholder="05/PM.00.02/K.KS-05/03/2027" class="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg">
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Tanggal Surat</label>
+            <input type="date" id="baw-tanggal" class="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg">
+          </div>
+        </div>
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 bg-slate-50 p-3 rounded-xl border border-slate-200">
+          <div>
+            <label class="block text-[11px] font-bold text-rose-700 mb-1">Meninggal</label>
+            <input type="number" min="0" id="baw-die" value="0" class="w-full px-2.5 py-1.5 text-xs font-num border border-slate-300 rounded-lg bg-white">
+          </div>
+          <div>
+            <label class="block text-[11px] font-bold text-rose-700 mb-1">Pindah Keluar</label>
+            <input type="number" min="0" id="baw-out" value="0" class="w-full px-2.5 py-1.5 text-xs font-num border border-slate-300 rounded-lg bg-white">
+          </div>
+          <div>
+            <label class="block text-[11px] font-bold text-emerald-700 mb-1">Pemilih Baru</label>
+            <input type="number" min="0" id="baw-baru" value="0" class="w-full px-2.5 py-1.5 text-xs font-num border border-slate-300 rounded-lg bg-white">
+          </div>
+          <div>
+            <label class="block text-[11px] font-bold text-emerald-700 mb-1">Pindah Masuk</label>
+            <input type="number" min="0" id="baw-in" value="0" class="w-full px-2.5 py-1.5 text-xs font-num border border-slate-300 rounded-lg bg-white">
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">Keterangan & Hasil Tindak Lanjut KPU</label>
+          <textarea id="baw-ket" rows="3" placeholder="Tuliskan uraian hasil pencermatan dan tindak lanjut..." class="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg"></textarea>
+        </div>
+      </div>
+      <div class="flex justify-end gap-2 pt-2 border-t border-slate-200">
+        <button onclick="closeBawasluModal()" class="px-4 py-2 rounded-xl text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 cursor-pointer">Batal</button>
+        <button onclick="saveBawasluModal()" class="px-5 py-2 rounded-xl text-xs font-bold bg-red-800 hover:bg-red-900 text-white cursor-pointer">💾 Simpan Catatan</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== JAVASCRIPT LOGIC ==================== -->
+  <script>
+    const APPS_SCRIPT_API_URL = 'GANTI_DENGAN_URL_EXEC_APPS_SCRIPT_ANDA';
+
+    if (typeof Chart !== 'undefined' && typeof ChartDataLabels !== 'undefined') {
+      Chart.register(ChartDataLabels);
+    }
+
+    const KECAMATAN = [
+      "BARABAI", "BATANG ALAI SELATAN", "BATANG ALAI TIMUR", "BATANG ALAI UTARA",
+      "BATU BENAWA", "HANTAKAN", "HARUYAN", "LABUAN AMAS SELATAN",
+      "LABUAN AMAS UTARA", "LIMPASU", "PANDAWAN"
+    ];
+
+    // DATA RESMI BASIS PENETAPAN TW 4 2025
+    const BASIS_2025 = [
+      { kec: "BARABAI", total: 41477, l: 20091, p: 21386 },
+      { kec: "BATANG ALAI SELATAN", total: 18660, l: 9162, p: 9498 },
+      { kec: "BATANG ALAI TIMUR", total: 5522, l: 2858, p: 2664 },
+      { kec: "BATANG ALAI UTARA", total: 14419, l: 7252, p: 7167 },
+      { kec: "BATU BENAWA", total: 15697, l: 7775, p: 7922 },
+      { kec: "HANTAKAN", total: 9626, l: 4956, p: 4670 },
+      { kec: "HARUYAN", total: 16806, l: 8450, p: 8356 },
+      { kec: "LABUAN AMAS SELATAN", total: 22776, l: 11275, p: 11501 },
+      { kec: "LABUAN AMAS UTARA", total: 21724, l: 10856, p: 10868 },
+      { kec: "LIMPASU", total: 8468, l: 4311, p: 4157 },
+      { kec: "PANDAWAN", total: 26857, l: 13494, p: 13363 }
+    ];
+
+    // DATA RESMI PEMILIH AKTIF LK & PR PER TRIWULAN (TW 1 – TW 4 TAHUN 2026)
+    const OFFICIAL_JK_2026 = {
+      TW1: [
+        { kec: "BARABAI", lk: 20136, pr: 21384, jumlah: 41520 },
+        { kec: "BATANG ALAI SELATAN", lk: 9144, pr: 9507, jumlah: 18651 },
+        { kec: "BATANG ALAI TIMUR", lk: 2866, pr: 2661, jumlah: 5527 },
+        { kec: "BATANG ALAI UTARA", lk: 7253, pr: 7177, jumlah: 14430 },
+        { kec: "BATU BENAWA", lk: 7785, pr: 7920, jumlah: 15705 },
+        { kec: "HANTAKAN", lk: 4971, pr: 4690, jumlah: 9661 },
+        { kec: "HARUYAN", lk: 8454, pr: 8363, jumlah: 16817 },
+        { kec: "LABUAN AMAS SELATAN", lk: 11288, pr: 11535, jumlah: 22823 },
+        { kec: "LABUAN AMAS UTARA", lk: 10857, pr: 10876, jumlah: 21733 },
+        { kec: "LIMPASU", lk: 4306, pr: 4158, jumlah: 8464 },
+        { kec: "PANDAWAN", lk: 13472, pr: 13360, jumlah: 26832 }
+      ],
+      TW2: [
+        { kec: "BARABAI", lk: 20236, pr: 21469, jumlah: 41705 },
+        { kec: "BATANG ALAI SELATAN", lk: 9190, pr: 9566, jumlah: 18756 },
+        { kec: "BATANG ALAI TIMUR", lk: 2881, pr: 2682, jumlah: 5563 },
+        { kec: "BATANG ALAI UTARA", lk: 7295, pr: 7226, jumlah: 14521 },
+        { kec: "BATU BENAWA", lk: 7821, pr: 7957, jumlah: 15778 },
+        { kec: "HANTAKAN", lk: 5000, pr: 4712, jumlah: 9712 },
+        { kec: "HARUYAN", lk: 8506, pr: 8402, jumlah: 16908 },
+        { kec: "LABUAN AMAS SELATAN", lk: 11336, pr: 11595, jumlah: 22931 },
+        { kec: "LABUAN AMAS UTARA", lk: 10917, pr: 10928, jumlah: 21845 },
+        { kec: "LIMPASU", lk: 4331, pr: 4186, jumlah: 8517 },
+        { kec: "PANDAWAN", lk: 13558, pr: 13410, jumlah: 26968 }
+      ],
+      TW3: [
+        { kec: "BARABAI", lk: 20323, pr: 21530, jumlah: 41853 },
+        { kec: "BATANG ALAI SELATAN", lk: 9219, pr: 9601, jumlah: 18820 },
+        { kec: "BATANG ALAI TIMUR", lk: 2904, pr: 2717, jumlah: 5621 },
+        { kec: "BATANG ALAI UTARA", lk: 7323, pr: 7276, jumlah: 14599 },
+        { kec: "BATU BENAWA", lk: 7881, pr: 8005, jumlah: 15886 },
+        { kec: "HANTAKAN", lk: 5049, pr: 4749, jumlah: 9798 },
+        { kec: "HARUYAN", lk: 8513, pr: 8447, jumlah: 16960 },
+        { kec: "LABUAN AMAS SELATAN", lk: 11390, pr: 11639, jumlah: 23029 },
+        { kec: "LABUAN AMAS UTARA", lk: 10949, pr: 10965, jumlah: 21914 },
+        { kec: "LIMPASU", lk: 4345, pr: 4216, jumlah: 8561 },
+        { kec: "PANDAWAN", lk: 13625, pr: 13442, jumlah: 27067 }
+      ],
+      TW4: [
+        { kec: "BARABAI", lk: 20405, pr: 21661, jumlah: 42066 },
+        { kec: "BATANG ALAI SELATAN", lk: 9281, pr: 9631, jumlah: 18912 },
+        { kec: "BATANG ALAI TIMUR", lk: 2911, pr: 2725, jumlah: 5636 },
+        { kec: "BATANG ALAI UTARA", lk: 7383, pr: 7311, jumlah: 14694 },
+        { kec: "BATU BENAWA", lk: 7922, pr: 8049, jumlah: 15971 },
+        { kec: "HANTAKAN", lk: 5081, pr: 4772, jumlah: 9853 },
+        { kec: "HARUYAN", lk: 8568, pr: 8487, jumlah: 17055 },
+        { kec: "LABUAN AMAS SELATAN", lk: 11461, pr: 11695, jumlah: 23156 },
+        { kec: "LABUAN AMAS UTARA", lk: 11016, pr: 11011, jumlah: 22027 },
+        { kec: "LIMPASU", lk: 4372, pr: 4233, jumlah: 8605 },
+        { kec: "PANDAWAN", lk: 13738, pr: 13515, jumlah: 27253 }
+      ]
+    };
+
+    function buildFallback2026() {
+      const raw = {
+        TW1: [
+          { kec: "BARABAI", awal: 41477, baruPot: 277, baruIn: 228, tmsDie: 163, tmsOut: 285, tmsDup: 14, tmsTni: 0, tmsPolri: 0, ubahKK: 0, ubahNama: 0, ubahTpt: 0, ubahKawin: 256, akhir: 41520 },
+          { kec: "BATANG ALAI SELATAN", awal: 18660, baruPot: 114, baruIn: 90, tmsDie: 91, tmsOut: 120, tmsDup: 2, tmsTni: 0, tmsPolri: 0, ubahKK: 0, ubahNama: 0, ubahTpt: 0, ubahKawin: 97, akhir: 18651 },
+          { kec: "BATANG ALAI TIMUR", awal: 5522, baruPot: 34, baruIn: 16, tmsDie: 9, tmsOut: 36, tmsDup: 0, tmsTni: 0, tmsPolri: 0, ubahKK: 0, ubahNama: 0, ubahTpt: 0, ubahKawin: 26, akhir: 5527 },
+          { kec: "BATANG ALAI UTARA", awal: 14419, baruPot: 88, baruIn: 54, tmsDie: 43, tmsOut: 87, tmsDup: 1, tmsTni: 0, tmsPolri: 0, ubahKK: 0, ubahNama: 0, ubahTpt: 0, ubahKawin: 72, akhir: 14430 },
+          { kec: "BATU BENAWA", awal: 15697, baruPot: 95, baruIn: 51, tmsDie: 53, tmsOut: 84, tmsDup: 1, tmsTni: 0, tmsPolri: 0, ubahKK: 0, ubahNama: 0, ubahTpt: 0, ubahKawin: 94, akhir: 15705 },
+          { kec: "HANTAKAN", awal: 9626, baruPot: 65, baruIn: 31, tmsDie: 19, tmsOut: 36, tmsDup: 6, tmsTni: 0, tmsPolri: 0, ubahKK: 0, ubahNama: 0, ubahTpt: 0, ubahKawin: 42, akhir: 9661 },
+          { kec: "HARUYAN", awal: 16806, baruPot: 116, baruIn: 75, tmsDie: 58, tmsOut: 121, tmsDup: 1, tmsTni: 0, tmsPolri: 0, ubahKK: 0, ubahNama: 0, ubahTpt: 0, ubahKawin: 94, akhir: 16817 },
+          { kec: "LABUAN AMAS SELATAN", awal: 22776, baruPot: 127, baruIn: 95, tmsDie: 55, tmsOut: 119, tmsDup: 1, tmsTni: 0, tmsPolri: 0, ubahKK: 0, ubahNama: 0, ubahTpt: 0, ubahKawin: 118, akhir: 22823 },
+          { kec: "LABUAN AMAS UTARA", awal: 21724, baruPot: 133, baruIn: 100, tmsDie: 99, tmsOut: 122, tmsDup: 3, tmsTni: 0, tmsPolri: 0, ubahKK: 0, ubahNama: 0, ubahTpt: 0, ubahKawin: 141, akhir: 21733 },
+          { kec: "LIMPASU", awal: 8468, baruPot: 50, baruIn: 38, tmsDie: 31, tmsOut: 58, tmsDup: 3, tmsTni: 0, tmsPolri: 0, ubahKK: 0, ubahNama: 0, ubahTpt: 0, ubahKawin: 43, akhir: 8464 },
+          { kec: "PANDAWAN", awal: 26857, baruPot: 161, baruIn: 77, tmsDie: 109, tmsOut: 152, tmsDup: 2, tmsTni: 0, tmsPolri: 0, ubahKK: 0, ubahNama: 0, ubahTpt: 0, ubahKawin: 179, akhir: 26832 }
+        ],
+        TW2: [
+          { kec: "BARABAI", awal: 41520, baruPot: 234, baruIn: 346, tmsDie: 18, tmsOut: 351, tmsDup: 22, tmsTni: 2, tmsPolri: 2, ubahKK: 0, ubahNama: 14, ubahTpt: 6, ubahKawin: 0, akhir: 41705 },
+          { kec: "BATANG ALAI SELATAN", awal: 18651, baruPot: 107, baruIn: 75, tmsDie: 6, tmsOut: 70, tmsDup: 1, tmsTni: 0, tmsPolri: 0, ubahKK: 0, ubahNama: 4, ubahTpt: 6, ubahKawin: 0, akhir: 18756 },
+          { kec: "BATANG ALAI TIMUR", awal: 5527, baruPot: 35, baruIn: 20, tmsDie: 0, tmsOut: 19, tmsDup: 0, tmsTni: 0, tmsPolri: 0, ubahKK: 0, ubahNama: 2, ubahTpt: 2, ubahKawin: 0, akhir: 5563 },
+          { kec: "BATANG ALAI UTARA", awal: 14430, baruPot: 85, baruIn: 67, tmsDie: 0, tmsOut: 60, tmsDup: 1, tmsTni: 0, tmsPolri: 0, ubahKK: 0, ubahNama: 2, ubahTpt: 2, ubahKawin: 0, akhir: 14521 },
+          { kec: "BATU BENAWA", awal: 15705, baruPot: 81, baruIn: 70, tmsDie: 7, tmsOut: 64, tmsDup: 6, tmsTni: 1, tmsPolri: 0, ubahKK: 0, ubahNama: 4, ubahTpt: 7, ubahKawin: 0, akhir: 15778 },
+          { kec: "HANTAKAN", awal: 9661, baruPot: 59, baruIn: 37, tmsDie: 0, tmsOut: 45, tmsDup: 0, tmsTni: 0, tmsPolri: 0, ubahKK: 0, ubahNama: 0, ubahTpt: 3, ubahKawin: 0, akhir: 9712 },
+          { kec: "HARUYAN", awal: 16817, baruPot: 101, baruIn: 72, tmsDie: 0, tmsOut: 76, tmsDup: 5, tmsTni: 1, tmsPolri: 0, ubahKK: 0, ubahNama: 10, ubahTpt: 4, ubahKawin: 0, akhir: 16908 },
+          { kec: "LABUAN AMAS SELATAN", awal: 22823, baruPot: 121, baruIn: 100, tmsDie: 0, tmsOut: 107, tmsDup: 6, tmsTni: 0, tmsPolri: 0, ubahKK: 0, ubahNama: 9, ubahTpt: 5, ubahKawin: 0, akhir: 22931 },
+          { kec: "LABUAN AMAS UTARA", awal: 21733, baruPot: 113, baruIn: 77, tmsDie: 0, tmsOut: 73, tmsDup: 3, tmsTni: 2, tmsPolri: 0, ubahKK: 0, ubahNama: 9, ubahTpt: 5, ubahKawin: 0, akhir: 21845 },
+          { kec: "LIMPASU", awal: 8464, baruPot: 55, baruIn: 33, tmsDie: 0, tmsOut: 33, tmsDup: 2, tmsTni: 0, tmsPolri: 0, ubahKK: 0, ubahNama: 1, ubahTpt: 2, ubahKawin: 0, akhir: 8517 },
+          { kec: "PANDAWAN", awal: 26832, baruPot: 146, baruIn: 165, tmsDie: 0, tmsOut: 168, tmsDup: 4, tmsTni: 2, tmsPolri: 1, ubahKK: 0, ubahNama: 6, ubahTpt: 10, ubahKawin: 0, akhir: 26968 }
+        ],
+        TW3: [
+          { kec: "BARABAI", awal: 41705, baruPot: 404, baruIn: 335, tmsDie: 195, tmsOut: 395, tmsDup: 1, tmsTni: 0, tmsPolri: 0, ubahKK: 0, ubahNama: 24, ubahTpt: 7, ubahKawin: 0, akhir: 41853 },
+          { kec: "BATANG ALAI SELATAN", awal: 18756, baruPot: 190, baruIn: 127, tmsDie: 89, tmsOut: 163, tmsDup: 1, tmsTni: 0, tmsPolri: 0, ubahKK: 0, ubahNama: 4, ubahTpt: 3, ubahKawin: 0, akhir: 18820 },
+          { kec: "BATANG ALAI TIMUR", awal: 5563, baruPot: 104, baruIn: 26, tmsDie: 14, tmsOut: 58, tmsDup: 0, tmsTni: 0, tmsPolri: 0, ubahKK: 0, ubahNama: 0, ubahTpt: 3, ubahKawin: 0, akhir: 5621 },
+          { kec: "BATANG ALAI UTARA", awal: 14521, baruPot: 147, baruIn: 85, tmsDie: 43, tmsOut: 110, tmsDup: 1, tmsTni: 0, tmsPolri: 0, ubahKK: 0, ubahNama: 5, ubahTpt: 2, ubahKawin: 0, akhir: 14599 },
+          { kec: "BATU BENAWA", awal: 15778, baruPot: 181, baruIn: 91, tmsDie: 51, tmsOut: 113, tmsDup: 0, tmsTni: 0, tmsPolri: 0, ubahKK: 0, ubahNama: 3, ubahTpt: 5, ubahKawin: 0, akhir: 15886 },
+          { kec: "HANTAKAN", awal: 9712, baruPot: 141, baruIn: 48, tmsDie: 31, tmsOut: 72, tmsDup: 0, tmsTni: 0, tmsPolri: 0, ubahKK: 0, ubahNama: 1, ubahTpt: 2, ubahKawin: 0, akhir: 9798 },
+          { kec: "HARUYAN", awal: 16908, baruPot: 154, baruIn: 88, tmsDie: 65, tmsOut: 125, tmsDup: 0, tmsTni: 0, tmsPolri: 0, ubahKK: 0, ubahNama: 2, ubahTpt: 13, ubahKawin: 0, akhir: 16960 },
+          { kec: "LABUAN AMAS SELATAN", awal: 22931, baruPot: 240, baruIn: 137, tmsDie: 87, tmsOut: 190, tmsDup: 2, tmsTni: 0, tmsPolri: 0, ubahKK: 0, ubahNama: 9, ubahTpt: 3, ubahKawin: 0, akhir: 23029 },
+          { kec: "LABUAN AMAS UTARA", awal: 21845, baruPot: 205, baruIn: 142, tmsDie: 90, tmsOut: 188, tmsDup: 0, tmsTni: 0, tmsPolri: 0, ubahKK: 0, ubahNama: 3, ubahTpt: 7, ubahKawin: 0, akhir: 21914 },
+          { kec: "LIMPASU", awal: 8517, baruPot: 83, baruIn: 61, tmsDie: 40, tmsOut: 60, tmsDup: 0, tmsTni: 0, tmsPolri: 0, ubahKK: 0, ubahNama: 1, ubahTpt: 0, ubahKawin: 0, akhir: 8561 },
+          { kec: "PANDAWAN", awal: 26968, baruPot: 231, baruIn: 169, tmsDie: 109, tmsOut: 192, tmsDup: 0, tmsTni: 0, tmsPolri: 0, ubahKK: 0, ubahNama: 7, ubahTpt: 5, ubahKawin: 0, akhir: 27067 }
+        ],
+        TW4: [
+          { kec: "BARABAI", awal: 41853, baruPot: 316, baruIn: 24, tmsDie: 0, tmsOut: 114, tmsDup: 4, tmsTni: 3, tmsPolri: 6, ubahKK: 95, ubahNama: 0, ubahTpt: 0, ubahKawin: 201, akhir: 42066 },
+          { kec: "BATANG ALAI SELATAN", awal: 18820, baruPot: 98, baruIn: 12, tmsDie: 13, tmsOut: 2, tmsDup: 1, tmsTni: 0, tmsPolri: 2, ubahKK: 47, ubahNama: 0, ubahTpt: 0, ubahKawin: 103, akhir: 18912 },
+          { kec: "BATANG ALAI TIMUR", awal: 5621, baruPot: 25, baruIn: 1, tmsDie: 10, tmsOut: 1, tmsDup: 0, tmsTni: 0, tmsPolri: 0, ubahKK: 26, ubahNama: 0, ubahTpt: 0, ubahKawin: 32, akhir: 5636 },
+          { kec: "BATANG ALAI UTARA", awal: 14599, baruPot: 98, baruIn: 8, tmsDie: 6, tmsOut: 3, tmsDup: 2, tmsTni: 0, tmsPolri: 0, ubahKK: 41, ubahNama: 0, ubahTpt: 0, ubahKawin: 67, akhir: 14694 },
+          { kec: "BATU BENAWA", awal: 15886, baruPot: 85, baruIn: 13, tmsDie: 9, tmsOut: 1, tmsDup: 1, tmsTni: 1, tmsPolri: 1, ubahKK: 39, ubahNama: 0, ubahTpt: 0, ubahKawin: 88, akhir: 15971 },
+          { kec: "HANTAKAN", awal: 9798, baruPot: 64, baruIn: 2, tmsDie: 10, tmsOut: 0, tmsDup: 1, tmsTni: 0, tmsPolri: 0, ubahKK: 40, ubahNama: 0, ubahTpt: 0, ubahKawin: 41, akhir: 9853 },
+          { kec: "HARUYAN", awal: 16960, baruPot: 103, baruIn: 4, tmsDie: 6, tmsOut: 0, tmsDup: 2, tmsTni: 2, tmsPolri: 2, ubahKK: 57, ubahNama: 0, ubahTpt: 0, ubahKawin: 78, akhir: 17055 },
+          { kec: "LABUAN AMAS SELATAN", awal: 23029, baruPot: 133, baruIn: 3, tmsDie: 4, tmsOut: 4, tmsDup: 0, tmsTni: 0, tmsPolri: 1, ubahKK: 65, ubahNama: 0, ubahTpt: 0, ubahKawin: 100, akhir: 23156 },
+          { kec: "LABUAN AMAS UTARA", awal: 21914, baruPot: 110, baruIn: 10, tmsDie: 6, tmsOut: 0, tmsDup: 0, tmsTni: 1, tmsPolri: 0, ubahKK: 63, ubahNama: 0, ubahTpt: 0, ubahKawin: 133, akhir: 22027 },
+          { kec: "LIMPASU", awal: 8561, baruPot: 51, baruIn: 3, tmsDie: 9, tmsOut: 0, tmsDup: 1, tmsTni: 0, tmsPolri: 0, ubahKK: 25, ubahNama: 0, ubahTpt: 0, ubahKawin: 47, akhir: 8605 },
+          { kec: "PANDAWAN", awal: 27067, baruPot: 193, baruIn: 17, tmsDie: 16, tmsOut: 4, tmsDup: 1, tmsTni: 3, tmsPolri: 0, ubahKK: 77, ubahNama: 0, ubahTpt: 0, ubahKawin: 170, akhir: 27253 }
+        ]
+      };
+
+      const out = { TW1: [], TW2: [], TW3: [], TW4: [] };
+      KECAMATAN.forEach((kec, idx) => {
+        const base = BASIS_2025[idx];
+        let runL = base.l;
+        let runP = base.p;
+        ['TW1', 'TW2', 'TW3', 'TW4'].forEach(tw => {
+          const item = Object.assign({}, raw[tw][idx]);
+          const jkOff = OFFICIAL_JK_2026[tw][idx];
+          item.awalL = runL;
+          item.awalP = runP;
+          item.akhirL = jkOff.lk;
+          item.akhirP = jkOff.pr;
+          item.akhir = jkOff.jumlah;
+          runL = item.akhirL;
+          runP = item.akhirP;
+          out[tw].push(item);
+        });
+      });
+      return out;
+    }
+
+    let availableYears = ['2026'];
+    let currentYear = '2026';
+
+    let pdpbByYear = { '2026': buildFallback2026() };
+    let pemilihJkByYear = { '2026': JSON.parse(JSON.stringify(OFFICIAL_JK_2026)) };
+    let currentJkTW = 'TW1';
+    const TW_FULL_LABELS = {
+      TW1: 'Triwulan I (TW 1)',
+      TW2: 'Triwulan II (TW 2)',
+      TW3: 'Triwulan III (TW 3)',
+      TW4: 'Triwulan IV (TW 4)'
+    };
+
+    let plenoByYear = {
+      '2026': {
+        TW1: { ba: null, sk: null, tglPleno: "", tglSk: "" },
+        TW2: { ba: null, sk: null, tglPleno: "", tglSk: "" },
+        TW3: { ba: null, sk: null, tglPleno: "", tglSk: "" },
+        TW4: { ba: null, sk: null, tglPleno: "", tglSk: "" }
+      }
+    };
+    let bawasluByYear = {
+      '2026': [
+        {
+          id: 'BAW-TW2-2026',
+          tahapan: 'Saran Perbaikan Pemilih pada Penyelenggaraan PDPB Triwulan II Tahun 2026 Kabupaten Hulu Sungai Tengah',
+          nomor: '22/PM.00.02/K.KS-05/09/2026',
+          tanggal: '2026-06-09',
+          meninggal: 37, pindahKeluar: 5, pemilihBaru: 59, pindahMasuk: 4,
+          keterangan: '37 orang meninggal sudah di TMS, 5 orang pemilih pindah keluar sudah di TMS, 4 orang pemilih pindah masuk 1 sudah dimasukkan 3 orang masih beralamat di Luar HST serta potensial baru dari 59 orang 53 sudah dimasukkan, 5 orang belum sampai usianya serta 1 orang tidak memenuhi syarat karena ber-KTP luar HST'
+        },
+        {
+          id: 'BAW-TW3-2026',
+          tahapan: 'Saran Perbaikan Pemilih pada Penyelenggaraan PDPB Triwulan III Tahun 2026 Kabupaten Hulu Sungai Tengah',
+          nomor: '31/PM.00.02/K.KS-05/09/2026',
+          tanggal: '2026-09-10',
+          meninggal: 45, pindahKeluar: 27, pemilihBaru: 0, pindahMasuk: 0,
+          keterangan: 'Pemilih meninggal dari 45 orang 45 sudah TMS kemudian dari data Pindah domisili 27 orang 20 orang sudah di TMS-kan dan 7 orang masih alamat HST'
+        },
+        {
+          id: 'BAW-TW4-2026',
+          tahapan: 'Saran Perbaikan Pemilih pada Penyelenggaraan PDPB Triwulan IV Tahun 2026 Kabupaten Hulu Sungai Tengah',
+          nomor: '36/PM.00.02/K.KS-05/09/2026',
+          tanggal: '2026-11-24',
+          meninggal: 35, pindahKeluar: 1, pemilihBaru: 0, pindahMasuk: 0,
+          keterangan: 'Semua pemilih sudah ditindaklanjuti 35 TMS meninggal dan 1 orang pindah domisili keluar'
+        }
+      ]
+    };
+
+    function getPdpbData() { return pdpbByYear[currentYear] || { TW1: [], TW2: [], TW3: [], TW4: [] }; }
+    function getPemilihJkData() { return pemilihJkByYear[currentYear] || { TW1: [], TW2: [], TW3: [], TW4: [] }; }
+    function getPlenoDocs() { return plenoByYear[currentYear] || { TW1: {}, TW2: {}, TW3: {}, TW4: {} }; }
+    function getBawasluData() { return bawasluByYear[currentYear] || []; }
+
+    let currentTW = 'TW1';
+    let selectedRekapKec = 'ALL';
+    let selectedRekapTW = 'ALL';
+    let isAdminMode = false;
+    const ADMIN_PASSCODE = 'KPUHST2026';
+    let charts = {};
+
+    function fmt(n) { return new Intl.NumberFormat('id-ID').format(Math.round(n || 0)); }
+    function fmtSign(n) { return n > 0 ? ('+' + fmt(n)) : fmt(n); }
+    function fmtPct(n) { return (n > 0 ? '+' : '') + n.toFixed(2).replace('.', ',') + '%'; }
+    function getTotalUbah(r) { return (r.ubahKK || 0) + (r.ubahNama || 0) + (r.ubahTpt || 0) + (r.ubahKawin || 0); }
+
+    function showLoader(title, sub) {
+      document.getElementById('loader-title').textContent = title;
+      document.getElementById('loader-sub').textContent = sub;
+      const el = document.getElementById('global-loader');
+      el.classList.remove('hidden');
+      el.classList.add('flex');
+    }
+
+    function hideLoader() {
+      const el = document.getElementById('global-loader');
+      el.classList.add('hidden');
+      el.classList.remove('flex');
+    }
+
+    // ==================== BRIDGE GOOGLE APPS SCRIPT / NETLIFY ====================
+    function isAppsScriptEnv() {
+      return typeof google !== 'undefined' && google.script && google.script.run;
+    }
+
+    function isNetlifyApiConfigured() {
+      return APPS_SCRIPT_API_URL && APPS_SCRIPT_API_URL.indexOf('https://script.google.com/') === 0;
+    }
+
+    async function fetchInitialFromCloud() {
+      if (isAppsScriptEnv()) {
+        google.script.run
+          .withSuccessHandler(function(res) { applyServerPayload(res); })
+          .withFailureHandler(function(err) { console.warn(err); })
+          .getInitialAppData();
+        return;
+      }
+      if (!isNetlifyApiConfigured()) return;
+      try {
+        const res = await fetch(APPS_SCRIPT_API_URL + '?action=getData&t=' + Date.now(), { method: 'GET', redirect: 'follow' });
+        const data = await res.json();
+        applyServerPayload(data);
+      } catch (err) {
+        console.warn('Menggunakan data lokal:', err);
+      }
+    }
+
+    async function sendActionToCloud(actionName, payloadObj, loaderTitle, loaderSub) {
+      payloadObj.year = currentYear;
+      if (isAppsScriptEnv()) {
+        showLoader(loaderTitle, loaderSub);
+        const runner = google.script.run
+          .withSuccessHandler(function(res) { hideLoader(); applyServerPayload(res); })
+          .withFailureHandler(function(err) { hideLoader(); alert('Gagal menyimpan: ' + err.message); });
+
+        if (actionName === 'addYear' && runner.addNewExecutionYear) runner.addNewExecutionYear(payloadObj.newYear);
+        else if (actionName === 'updateKecamatan') {
+          if (runner.updatePdpbKecamatan.length === 4) runner.updatePdpbKecamatan(currentYear, payloadObj.tw, payloadObj.kecName, payloadObj.payload);
+          else runner.updatePdpbKecamatan(payloadObj.tw, payloadObj.kecName, payloadObj.payload);
+        }
+        else if (actionName === 'updateJk') {
+          if (runner.updatePemilihJkTriwulan.length === 3) runner.updatePemilihJkTriwulan(currentYear, payloadObj.tw, payloadObj.rowsPayload);
+          else runner.updatePemilihJkTriwulan(payloadObj.tw, payloadObj.rowsPayload);
+        }
+        else if (actionName === 'uploadDoc') {
+          if (runner.uploadDokumenPlenoToDrive.length === 7) runner.uploadDokumenPlenoToDrive(currentYear, payloadObj.tw, payloadObj.type, payloadObj.base64Data, payloadObj.fileName, payloadObj.mimeType, payloadObj.tglVal);
+          else runner.uploadDokumenPlenoToDrive(payloadObj.tw, payloadObj.type, payloadObj.base64Data, payloadObj.fileName, payloadObj.mimeType, payloadObj.tglVal);
+        }
+        else if (actionName === 'updateDocDate') {
+          if (runner.updateTanggalDokumenPleno.length === 4) runner.updateTanggalDokumenPleno(currentYear, payloadObj.tw, payloadObj.jenis, payloadObj.val);
+          else runner.updateTanggalDokumenPleno(payloadObj.tw, payloadObj.jenis, payloadObj.val);
+        }
+        else if (actionName === 'deleteDoc') {
+          if (runner.deleteDokumenPleno.length === 3) runner.deleteDokumenPleno(currentYear, payloadObj.tw, payloadObj.type);
+          else runner.deleteDokumenPleno(payloadObj.tw, payloadObj.type);
+        }
+        else if (actionName === 'saveBawaslu') {
+          if (runner.saveSaranBawasluRecord.length === 2) runner.saveSaranBawasluRecord(currentYear, payloadObj.record);
+          else runner.saveSaranBawasluRecord(payloadObj.record);
+        }
+        else if (actionName === 'deleteBawaslu') runner.deleteSaranBawasluRecord(payloadObj.id);
+        return;
+      }
+
+      if (!isNetlifyApiConfigured()) {
+        alert('URL Apps Script API belum diisi di dalam index.html.');
+        return;
+      }
+
+      showLoader(loaderTitle, loaderSub);
+      try {
+        const bodyData = Object.assign({ action: actionName }, payloadObj);
+        const res = await fetch(APPS_SCRIPT_API_URL, {
+          method: 'POST',
+          redirect: 'follow',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify(bodyData)
+        });
+        const json = await res.json();
+        if (json.status === 'error') throw new Error(json.message);
+        applyServerPayload(json.data);
+      } catch (err) {
+        alert('Gagal menyinkronkan ke server: ' + err.message);
+      } finally {
+        hideLoader();
+      }
+    }
+
+    function applyServerPayload(res) {
+      if (!res) return;
+      if (res.years && res.years.length > 0) availableYears = res.years;
+
+      // Muat data tahun selain 2026 dari server (2026 tetap memakai standar resmi agar sinkron)
+      if (res.pdpbByYear) {
+        Object.keys(res.pdpbByYear).forEach(function(yr) {
+          if (yr !== '2026') pdpbByYear[yr] = res.pdpbByYear[yr];
+        });
+      }
+      if (res.pemilihJkByYear) {
+        Object.keys(res.pemilihJkByYear).forEach(function(yr) {
+          if (yr !== '2026') pemilihJkByYear[yr] = res.pemilihJkByYear[yr];
+        });
+      }
+
+      // Pastikan tahun 2026 selalu tersinkron dengan OFFICIAL_JK_2026
+      pdpbByYear['2026'] = buildFallback2026();
+      pemilihJkByYear['2026'] = JSON.parse(JSON.stringify(OFFICIAL_JK_2026));
+
+      if (res.plenoByYear) plenoByYear = res.plenoByYear;
+      if (res.plenoDocs) plenoByYear['2026'] = res.plenoDocs;
+
+      if (res.bawasluByYear) bawasluByYear = res.bawasluByYear;
+      if (res.bawasluData) bawasluByYear['2026'] = res.bawasluData;
+
+      // Sinkronkan LK & PR untuk semua tahun
+      Object.keys(pdpbByYear).forEach(function(yr) {
+        const jkYear = pemilihJkByYear[yr];
+        if (!jkYear) return;
+        let prevL = yr === '2026' ? BASIS_2025.map(function(b) { return b.l; }) : null;
+        let prevP = yr === '2026' ? BASIS_2025.map(function(b) { return b.p; }) : null;
+
+        ['TW1', 'TW2', 'TW3', 'TW4'].forEach(function(tw) {
+          const list = pdpbByYear[yr][tw];
+          const jkList = jkYear[tw];
+          if (!list || !jkList) return;
+          list.forEach(function(row, idx) {
+            const jkRow = jkList.find(function(x) { return x.kec === row.kec; }) || jkList[idx];
+            if (prevL && prevP) {
+              row.awalL = prevL[idx];
+              row.awalP = prevP[idx];
+            }
+            if (jkRow && ((Number(jkRow.lk) || 0) > 0 || (Number(jkRow.pr) || 0) > 0)) {
+              row.akhirL = Number(jkRow.lk) || 0;
+              row.akhirP = Number(jkRow.pr) || 0;
+              row.akhir = row.akhirL + row.akhirP;
+            }
+          });
+          prevL = list.map(function(r) { return r.akhirL || 0; });
+          prevP = list.map(function(r) { return r.akhirP || 0; });
+        });
+      });
+
+      if (availableYears.indexOf(currentYear) === -1) {
+        currentYear = availableYears[availableYears.length - 1];
+      }
+      renderYearSelector();
+      refreshAllViews();
+    }
+
+    function renderYearSelector() {
+      const sel = document.getElementById('global-year-select');
+      if (!sel) return;
+      sel.innerHTML = availableYears.map(function(y) {
+        return '<option value="' + y + '" class="text-slate-900"' + (y === currentYear ? ' selected' : '') + '>' + y + '</option>';
+      }).join('');
+      document.getElementById('header-year-label').textContent = currentYear;
+    }
+
+    function onYearChange(newYr) {
+      currentYear = newYr;
+      document.getElementById('header-year-label').textContent = currentYear;
+      refreshAllViews();
+    }
+
+    function refreshAllViews() {
+      renderHomeTab();
+      renderPemilihJkTable();
+      renderTWTable();
+      renderRekapitulasiTab();
+      renderPlenoCards();
+      renderBawasluTable();
+    }
+
+    // ==================== TAMBAH TAHUN PELAKSANAAN (2027+) ====================
+    function openAddYearModal() {
+      if (!isAdminMode) return;
+      const maxYear = Math.max.apply(null, availableYears.map(function(y) { return parseInt(y, 10); }));
+      document.getElementById('inp-new-year').value = maxYear + 1;
+      document.getElementById('modal-add-year').classList.remove('hidden');
+      document.getElementById('modal-add-year').classList.add('flex');
+    }
+
+    function closeAddYearModal() {
+      document.getElementById('modal-add-year').classList.add('hidden');
+      document.getElementById('modal-add-year').classList.remove('flex');
+    }
+
+    function submitNewYear() {
+      if (!isAdminMode) return;
+      const newYr = String(document.getElementById('inp-new-year').value || '').trim();
+      if (!/^\d{4}$/.test(newYr)) {
+        alert('Masukkan tahun 4 digit yang valid (contoh: 2027).');
+        return;
+      }
+      if (availableYears.indexOf(newYr) !== -1) {
+        alert('Tahun ' + newYr + ' sudah tersedia!');
+        return;
+      }
+      closeAddYearModal();
+      currentYear = newYr;
+      sendActionToCloud('addYear', { newYear: newYr }, 'Membuat Tahun ' + newYr + '...', 'Menyiapkan database PDPB, Pleno & Bawaslu Tahun ' + newYr);
+    }
+
+    // ==================== ROLE / AUTH ====================
+    function toggleRoleModal() {
+      document.getElementById('auth-error-msg').classList.add('hidden');
+      document.getElementById('auth-password-input').value = '';
+      if (isAdminMode) {
+        document.getElementById('auth-login-view').classList.add('hidden');
+        document.getElementById('auth-logout-view').classList.remove('hidden');
+      } else {
+        document.getElementById('auth-login-view').classList.remove('hidden');
+        document.getElementById('auth-logout-view').classList.add('hidden');
+      }
+      document.getElementById('modal-auth').classList.remove('hidden');
+      document.getElementById('modal-auth').classList.add('flex');
+      if (!isAdminMode) setTimeout(function() { document.getElementById('auth-password-input').focus(); }, 50);
+    }
+
+    function closeAuthModal() {
+      document.getElementById('modal-auth').classList.add('hidden');
+      document.getElementById('modal-auth').classList.remove('flex');
+    }
+
+    function submitAdminLogin() {
+      const val = document.getElementById('auth-password-input').value.trim();
+      if (val === ADMIN_PASSCODE) {
+        isAdminMode = true;
+        applyRolePermissions();
+        closeAuthModal();
+      } else {
+        document.getElementById('auth-error-msg').classList.remove('hidden');
+      }
+    }
+
+    function logoutToViewer() {
+      isAdminMode = false;
+      applyRolePermissions();
+      closeAuthModal();
+    }
+
+    function applyRolePermissions() {
+      const badge = document.getElementById('role-status-badge');
+      const dot = document.getElementById('role-status-dot');
+      const text = document.getElementById('role-status-text');
+
+      if (isAdminMode) {
+        badge.className = 'text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-200 border border-emerald-400/40 flex items-center gap-1.5 transition cursor-pointer';
+        dot.className = 'w-2 h-2 rounded-full bg-emerald-400 animate-pulse';
+        text.textContent = '🔓 Mode Admin (CRUD Aktif)';
+      } else {
+        badge.className = 'text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-slate-800/90 hover:bg-slate-700 text-slate-200 border border-white/20 flex items-center gap-1.5 transition cursor-pointer';
+        dot.className = 'w-2 h-2 rounded-full bg-sky-400';
+        text.textContent = '👁️ Mode Guest (Lihat Saja)';
+      }
+
+      document.querySelectorAll('.admin-only').forEach(function(el) {
+        if (isAdminMode) el.classList.remove('hidden');
+        else el.classList.add('hidden');
+      });
+
+      const plenoNotice = document.getElementById('pleno-viewer-notice');
+      const plenoDesc = document.getElementById('pleno-desc-text');
+      if (plenoNotice && plenoDesc) {
+        if (isAdminMode) {
+          plenoNotice.className = 'text-[11px] font-semibold px-3 py-1.5 rounded-xl bg-emerald-50 text-emerald-800 border border-emerald-200 shrink-0';
+          plenoNotice.textContent = '🔓 Mode Admin: Unggah, hapus & ubah tanggal aktif';
+          plenoDesc.innerHTML = 'Unggah file <strong>Berita Acara (BA)</strong> dan <strong>Surat Keputusan (SK)</strong> Tahun ' + currentYear + ' setiap triwulan (tersimpan otomatis ke Google Drive).';
+        } else {
+          plenoNotice.className = 'text-[11px] font-semibold px-3 py-1.5 rounded-xl bg-sky-50 text-sky-800 border border-sky-200 shrink-0';
+          plenoNotice.textContent = '👁️ Mode Guest: Unggah & ubah tanggal terkunci';
+          plenoDesc.innerHTML = 'Pratinjau arsip <strong>Berita Acara (BA)</strong> dan <strong>Surat Keputusan (SK)</strong> Rapat Pleno PDPB Tahun ' + currentYear + ' setiap triwulan.';
+        }
+      }
+
+      refreshAllViews();
+    }
+
+    // ==================== NAVIGATION ====================
+    function switchTab(tabId) {
+      ['home', 'triwulan', 'rekapitulasi', 'pleno', 'bawaslu'].forEach(function(id) {
+        document.getElementById('tab-' + id).classList.add('hidden');
+        const btn = document.getElementById('btn-' + id);
+        btn.classList.remove('tab-active');
+        btn.classList.add('text-slate-200');
+      });
+      document.getElementById('tab-' + tabId).classList.remove('hidden');
+      const activeBtn = document.getElementById('btn-' + tabId);
+      activeBtn.classList.add('tab-active');
+      activeBtn.classList.remove('text-slate-200');
+
+      if (tabId === 'home') { renderHomeTab(); renderPemilihJkTable(); }
+      if (tabId === 'triwulan') renderTWTable();
+      if (tabId === 'rekapitulasi') renderRekapitulasiTab();
+      if (tabId === 'pleno') renderPlenoCards();
+      if (tabId === 'bawaslu') renderBawasluTable();
+    }
+
+    // ==================== TABEL & MODAL PEMILIH AKTIF LK & PR PER KECAMATAN ====================
+    function selectJkTW(tw) {
+      currentJkTW = tw;
+      ['TW1', 'TW2', 'TW3', 'TW4'].forEach(function(q) {
+        const btn = document.getElementById('jk-pill-' + q);
+        if (!btn) return;
+        btn.className = (q === tw)
+          ? 'jk-pill px-3.5 py-1.5 rounded-lg text-xs font-bold bg-red-800 text-white shadow-xs transition cursor-pointer'
+          : 'jk-pill px-3.5 py-1.5 rounded-lg text-xs font-bold text-slate-600 hover:text-slate-900 transition cursor-pointer';
+      });
+      renderPemilihJkTable();
+    }
+
+    function renderPemilihJkTable() {
+      const titleEl = document.getElementById('jk-table-title');
+      const tbodyEl = document.getElementById('tbody-pemilih-jk');
+      if (!titleEl || !tbodyEl) return;
+
+      titleEl.textContent = 'Rincian Pemilih Aktif per Kecamatan — ' + TW_FULL_LABELS[currentJkTW] + ' Tahun ' + currentYear;
+
+      const jkYearData = getPemilihJkData();
+      let rows = (jkYearData[currentJkTW] && jkYearData[currentJkTW].length > 0)
+        ? jkYearData[currentJkTW]
+        : [];
+
+      const hasNonZero = rows.some(function(r) { return (Number(r.lk) || 0) > 0 || (Number(r.pr) || 0) > 0; });
+      if (!hasNonZero) {
+        const pdpbYearData = getPdpbData();
+        if (pdpbYearData[currentJkTW] && pdpbYearData[currentJkTW].length > 0) {
+          rows = KECAMATAN.map(function(kec, idx) {
+            const found = pdpbYearData[currentJkTW].find(function(x) { return x.kec === kec; }) || pdpbYearData[currentJkTW][idx];
+            return {
+              kec: kec,
+              lk: found ? (Number(found.akhirL) || 0) : 0,
+              pr: found ? (Number(found.akhirP) || 0) : 0
+            };
+          });
+        } else {
+          rows = KECAMATAN.map(function(kec) { return { kec: kec, lk: 0, pr: 0 }; });
+        }
+      }
+
+      let totLk = 0, totPr = 0, totJml = 0;
+
+      const bodyHtml = rows.map(function(r, idx) {
+        const lk = Number(r.lk) || 0;
+        const pr = Number(r.pr) || 0;
+        const jml = lk + pr;
+        totLk += lk; totPr += pr; totJml += jml;
+
+        const pctLk = jml > 0 ? ((lk / jml) * 100).toFixed(1) : '0.0';
+        const pctPr = jml > 0 ? ((pr / jml) * 100).toFixed(1) : '0.0';
+
+        return '<tr class="hover:bg-slate-50 transition">' +
+          '<td class="py-2.5 px-3 border-r border-slate-100 text-center text-slate-500">' + (idx + 1) + '</td>' +
+          '<td class="py-2.5 px-4 border-r border-slate-100 font-sans font-bold text-slate-800">' + r.kec + '</td>' +
+          '<td class="py-2.5 px-4 border-r border-slate-100 text-right text-sky-800 bg-sky-50/30">' + fmt(lk) + '</td>' +
+          '<td class="py-2.5 px-4 border-r border-slate-100 text-right text-pink-800 bg-pink-50/30">' + fmt(pr) + '</td>' +
+          '<td class="py-2.5 px-4 border-r border-slate-100 text-right font-extrabold text-slate-900 bg-slate-50/70">' + fmt(jml) + '</td>' +
+          '<td class="py-2.5 px-4 text-center">' +
+            '<div class="flex items-center justify-center gap-1.5 text-[11px] font-semibold">' +
+              '<span class="text-sky-700">' + pctLk + '%</span>' +
+              '<div class="w-16 h-2 rounded-full bg-pink-200 overflow-hidden flex">' +
+                '<div class="bg-sky-600 h-full" style="width: ' + pctLk + '%"></div>' +
+              '</div>' +
+              '<span class="text-pink-700">' + pctPr + '%</span>' +
+            '</div>' +
+          '</td>' +
+        '</tr>';
+      }).join('');
+
+      const totPctLk = totJml > 0 ? ((totLk / totJml) * 100).toFixed(1) : '0.0';
+      const totPctPr = totJml > 0 ? ((totPr / totJml) * 100).toFixed(1) : '0.0';
+
+      tbodyEl.innerHTML = bodyHtml +
+        '<tr class="bg-slate-900 text-white font-bold">' +
+          '<td colspan="2" class="py-3 px-4 text-center font-sans">JUMLAH KABUPATEN (' + currentJkTW + ')</td>' +
+          '<td class="py-3 px-4 text-right text-sky-300">' + fmt(totLk) + '</td>' +
+          '<td class="py-3 px-4 text-right text-pink-300">' + fmt(totPr) + '</td>' +
+          '<td class="py-3 px-4 text-right text-amber-300">' + fmt(totJml) + '</td>' +
+          '<td class="py-3 px-4 text-center text-[11px]">' +
+            '<span class="text-sky-300">' + totPctLk + '%</span> / <span class="text-pink-300">' + totPctPr + '%</span>' +
+          '</td>' +
+        '</tr>';
+    }
+
+    function openJkModal() {
+      if (!isAdminMode) { toggleRoleModal(); return; }
+      document.getElementById('modal-jk-title').textContent = 'Input / Edit Pemilih Aktif LK & PR — ' + TW_FULL_LABELS[currentJkTW] + ' (' + currentYear + ')';
+
+      const jkYearData = getPemilihJkData();
+      const pdpbYearData = getPdpbData();
+      const rows = KECAMATAN.map(function(kec, idx) {
+        const fromJk = jkYearData[currentJkTW] && jkYearData[currentJkTW].find(function(x) { return x.kec === kec; });
+        if (fromJk && ((Number(fromJk.lk) || 0) > 0 || (Number(fromJk.pr) || 0) > 0)) {
+          return { kec: kec, lk: Number(fromJk.lk) || 0, pr: Number(fromJk.pr) || 0 };
+        }
+        const fromPdpb = pdpbYearData[currentJkTW] && pdpbYearData[currentJkTW][idx];
+        return {
+          kec: kec,
+          lk: fromPdpb ? (Number(fromPdpb.akhirL) || 0) : 0,
+          pr: fromPdpb ? (Number(fromPdpb.akhirP) || 0) : 0
+        };
+      });
+
+      document.getElementById('tbody-modal-jk').innerHTML = rows.map(function(r, idx) {
+        return '<tr>' +
+          '<td class="py-2 px-3 font-sans font-bold text-slate-800">' + r.kec + '</td>' +
+          '<td class="py-1.5 px-3 text-right">' +
+            '<input type="number" min="0" id="inp-jk-lk-' + idx + '" value="' + r.lk + '" oninput="recalcJkModalRow(' + idx + ')" class="w-28 text-right border border-slate-300 rounded-lg px-2.5 py-1.5 focus:outline-none focus:ring-2 focus:ring-red-800">' +
+          '</td>' +
+          '<td class="py-1.5 px-3 text-right">' +
+            '<input type="number" min="0" id="inp-jk-pr-' + idx + '" value="' + r.pr + '" oninput="recalcJkModalRow(' + idx + ')" class="w-28 text-right border border-slate-300 rounded-lg px-2.5 py-1.5 focus:outline-none focus:ring-2 focus:ring-red-800">' +
+          '</td>' +
+          '<td class="py-2 px-3 text-right font-bold text-slate-900" id="cell-jk-sum-' + idx + '">' + fmt(r.lk + r.pr) + '</td>' +
+        '</tr>';
+      }).join('');
+
+      document.getElementById('modal-pemilih-jk').classList.remove('hidden');
+      document.getElementById('modal-pemilih-jk').classList.add('flex');
+    }
+
+    function recalcJkModalRow(idx) {
+      const lk = parseInt(document.getElementById('inp-jk-lk-' + idx).value || 0, 10);
+      const pr = parseInt(document.getElementById('inp-jk-pr-' + idx).value || 0, 10);
+      document.getElementById('cell-jk-sum-' + idx).textContent = fmt(lk + pr);
+    }
+
+    function closeJkModal() {
+      document.getElementById('modal-pemilih-jk').classList.add('hidden');
+      document.getElementById('modal-pemilih-jk').classList.remove('flex');
+    }
+
+    function saveJkModal() {
+      if (!isAdminMode) return;
+      const rowsPayload = KECAMATAN.map(function(kec, idx) {
+        const lk = parseInt(document.getElementById('inp-jk-lk-' + idx).value || 0, 10);
+        const pr = parseInt(document.getElementById('inp-jk-pr-' + idx).value || 0, 10);
+        return { kec: kec, lk: lk, pr: pr, jumlah: lk + pr };
+      });
+
+      if (!pemilihJkByYear[currentYear]) pemilihJkByYear[currentYear] = { TW1: [], TW2: [], TW3: [], TW4: [] };
+      pemilihJkByYear[currentYear][currentJkTW] = rowsPayload;
+
+      if (pdpbByYear[currentYear] && pdpbByYear[currentYear][currentJkTW]) {
+        pdpbByYear[currentYear][currentJkTW].forEach(function(r, idx) {
+          r.akhirL = rowsPayload[idx].lk;
+          r.akhirP = rowsPayload[idx].pr;
+          r.akhir = rowsPayload[idx].jumlah;
+        });
+      }
+
+      closeJkModal();
+      refreshAllViews();
+
+      if (isAppsScriptEnv() || isNetlifyApiConfigured()) {
+        sendActionToCloud(
+          'updateJk',
+          { tw: currentJkTW, rowsPayload: rowsPayload },
+          'Menyimpan Data LK & PR...',
+          'Memperbarui Pemilih Aktif ' + currentJkTW + ' Tahun ' + currentYear + ' di Google Sheets'
+        );
+      }
+    }
+
+    // ==================== DATA AGGREGATION (SINKRON HOME, BLOK 6 & BLOK 7) ====================
+    function computeAnnualSummary(filterTW) {
+      if (!filterTW) filterTW = 'ALL';
+      const pdpbData = getPdpbData();
+      const jkYearData = getPemilihJkData();
+      const targetTWs = filterTW === 'ALL' ? ['TW1', 'TW2', 'TW3', 'TW4'] : [filterTW];
+      const startTW = targetTWs[0];
+      const endTW = targetTWs[targetTWs.length - 1];
+      const jkEndList = Array.isArray(jkYearData[endTW]) ? jkYearData[endTW] : [];
+
+      return KECAMATAN.map(function(kec, idx) {
+        const startRec = (pdpbData[startTW] && pdpbData[startTW][idx]) || null;
+        const endRec = (pdpbData[endTW] && pdpbData[endTW][idx]) || null;
+        const awal = startRec ? startRec.awal : BASIS_2025[idx].total;
+
+        let baruPot = 0, baruIn = 0, tmsDie = 0, tmsOut = 0, tmsDup = 0, tmsTni = 0, tmsPolri = 0;
+        let ubahKK = 0, ubahNama = 0, ubahTpt = 0, ubahKawin = 0;
+
+        targetTWs.forEach(function(tw) {
+          const r = pdpbData[tw] && pdpbData[tw][idx];
+          if (!r) return;
+          baruPot += r.baruPot; baruIn += r.baruIn;
+          tmsDie += r.tmsDie; tmsOut += r.tmsOut; tmsDup += r.tmsDup; tmsTni += r.tmsTni; tmsPolri += r.tmsPolri;
+          ubahKK += r.ubahKK; ubahNama += r.ubahNama; ubahTpt += r.ubahTpt; ubahKawin += r.ubahKawin;
+        });
+
+        const totalBaru = baruPot + baruIn;
+        const totalTms = tmsDie + tmsOut + tmsDup + tmsTni + tmsPolri;
+        const ubah = ubahKK + ubahNama + ubahTpt + ubahKawin;
+        const calcAkhir = awal + totalBaru - totalTms;
+
+        // Ambil L dan P dari getPemilihJkData() (sumber yang sama persis dengan Home & Blok 6)
+        const jkRec = jkEndList.find(function(j) {
+          return (j.kec || '').toUpperCase() === kec.toUpperCase();
+        }) || jkEndList[idx];
+
+        const hasJk = jkRec && ((Number(jkRec.lk) || 0) > 0 || (Number(jkRec.pr) || 0) > 0);
+        const akhirL = hasJk ? Number(jkRec.lk) : (endRec ? (endRec.akhirL || 0) : Math.round(calcAkhir * 0.498));
+        const akhirP = hasJk ? Number(jkRec.pr) : (endRec ? (endRec.akhirP || 0) : (calcAkhir - akhirL));
+        const akhir = hasJk ? (akhirL + akhirP) : calcAkhir;
+
+        return {
+          kec: kec, awal: awal, baruPot: baruPot, baruIn: baruIn, totalBaru: totalBaru,
+          tmsDie: tmsDie, tmsOut: tmsOut, tmsDup: tmsDup, tmsTni: tmsTni, tmsPolri: tmsPolri, totalTms: totalTms,
+          ubahKK: ubahKK, ubahNama: ubahNama, ubahTpt: ubahTpt, ubahKawin: ubahKawin, ubah: ubah,
+          akhir: akhir, akhirL: akhirL, akhirP: akhirP, diff: akhir - awal
+        };
+      });
+    }
+    // ==================== TAB 1: HOME ====================
+    function renderHomeTab() {
+      const pdpbData = getPdpbData();
+      if (!pdpbData.TW1 || pdpbData.TW1.length === 0) return;
+
+      const prevYear = String(parseInt(currentYear, 10) - 1);
+      document.getElementById('kpi-awal-sub').textContent = 'Penetapan TW 4 Tahun ' + prevYear;
+      document.getElementById('kpi-akhir-label').textContent = 'Pemilih Akhir TW 4 ' + currentYear;
+      document.getElementById('home-chart-title').textContent = 'Tren Pertumbuhan & Mutasi Pemilih Berkelanjutan Tahun ' + currentYear;
+      document.getElementById('home-gender-table-title').textContent = 'Rekapitulasi Pemilih Aktif Per Triwulan (Laki-laki, Perempuan & Jumlah) Tahun ' + currentYear;
+
+      const rows = computeAnnualSummary('ALL');
+      const totals = rows.reduce(function(acc, r) {
+        acc.awal += r.awal; acc.baruPot += r.baruPot; acc.baruIn += r.baruIn; acc.totalBaru += r.totalBaru;
+        acc.tmsDie += r.tmsDie; acc.tmsOut += r.tmsOut; acc.totalTms += r.totalTms;
+        acc.ubahKK += r.ubahKK; acc.ubahNama += r.ubahNama; acc.ubahTpt += r.ubahTpt; acc.ubahKawin += r.ubahKawin;
+        acc.ubah += r.ubah; acc.akhir += r.akhir; acc.diff += r.diff;
+        return acc;
+      }, { awal: 0, baruPot: 0, baruIn: 0, totalBaru: 0, tmsDie: 0, tmsOut: 0, totalTms: 0, ubahKK: 0, ubahNama: 0, ubahTpt: 0, ubahKawin: 0, ubah: 0, akhir: 0, diff: 0 });
+
+      const growthPct = totals.awal > 0 ? (totals.diff / totals.awal) * 100 : 0;
+
+      document.getElementById('kpi-awal').textContent = fmt(totals.awal);
+      document.getElementById('kpi-baru').textContent = fmt(totals.totalBaru);
+      document.getElementById('kpi-baru-sub').textContent = 'Potensial: ' + fmt(totals.baruPot) + ' | Masuk: ' + fmt(totals.baruIn);
+      document.getElementById('kpi-tms').textContent = fmt(totals.totalTms);
+      document.getElementById('kpi-tms-sub').textContent = 'Keluar: ' + fmt(totals.tmsOut) + ' | Meninggal: ' + fmt(totals.tmsDie);
+      document.getElementById('kpi-ubah').textContent = fmt(totals.ubah);
+      document.getElementById('kpi-ubah-sub').textContent = 'KK: ' + fmt(totals.ubahKK) + ' | Nama: ' + fmt(totals.ubahNama) + ' | Tpt: ' + fmt(totals.ubahTpt) + ' | Kawin: ' + fmt(totals.ubahKawin);
+      document.getElementById('kpi-akhir').textContent = fmt(totals.akhir);
+      document.getElementById('kpi-growth-badge').textContent = fmtSign(totals.diff) + ' (' + fmtPct(growthPct) + ')';
+
+      const basisL = pdpbData.TW1.reduce(function(s, r) { return s + (r.awalL || 0); }, 0);
+      const basisP = pdpbData.TW1.reduce(function(s, r) { return s + (r.awalP || 0); }, 0);
+      const basisTot = basisL + basisP;
+
+      const qSeries = ['TW1', 'TW2', 'TW3', 'TW4'].map(function(tw) {
+        const list = pdpbData[tw] || [];
+        const awal = list.reduce(function(s, r) { return s + r.awal; }, 0);
+        const baru = list.reduce(function(s, r) { return s + r.baruPot + r.baruIn; }, 0);
+        const tms = list.reduce(function(s, r) { return s + r.tmsDie + r.tmsOut + r.tmsDup + r.tmsTni + r.tmsPolri; }, 0);
+        const akhirL = list.reduce(function(s, r) { return s + (r.akhirL || 0); }, 0);
+        const akhirP = list.reduce(function(s, r) { return s + (r.akhirP || 0); }, 0);
+        const akhir = akhirL + akhirP;
+        return { quarter: tw, awal: awal, baru: baru, tms: tms, akhirL: akhirL, akhirP: akhirP, akhir: akhir };
+      });
+
+      const genderStages = [
+        { label: 'Basis Awal (Penetapan TW 4 Tahun ' + prevYear + ')', l: basisL, p: basisP, total: basisTot, isBasis: true, prevTotal: basisTot },
+        { label: 'Triwulan I (TW 1 Tahun ' + currentYear + ')', l: qSeries[0].akhirL, p: qSeries[0].akhirP, total: qSeries[0].akhir, prevTotal: basisTot },
+        { label: 'Triwulan II (TW 2 Tahun ' + currentYear + ')', l: qSeries[1].akhirL, p: qSeries[1].akhirP, total: qSeries[1].akhir, prevTotal: qSeries[0].akhir },
+        { label: 'Triwulan III (TW 3 Tahun ' + currentYear + ')', l: qSeries[2].akhirL, p: qSeries[2].akhirP, total: qSeries[2].akhir, prevTotal: qSeries[1].akhir },
+        { label: 'Triwulan IV (TW 4 Tahun ' + currentYear + ') — Penetapan Akhir', l: qSeries[3].akhirL, p: qSeries[3].akhirP, total: qSeries[3].akhir, prevTotal: qSeries[2].akhir, isFinal: true }
+      ];
+
+      document.getElementById('tbody-home-gender').innerHTML = genderStages.map(function(st) {
+        const pctL = st.total > 0 ? ((st.l / st.total) * 100).toFixed(2).replace('.', ',') : '0,00';
+        const pctP = st.total > 0 ? ((st.p / st.total) * 100).toFixed(2).replace('.', ',') : '0,00';
+        const delta = st.total - st.prevTotal;
+        const rowClass = st.isFinal
+          ? 'bg-red-950 text-white font-bold'
+          : (st.isBasis ? 'bg-slate-50/80 text-slate-700' : 'hover:bg-slate-50');
+        const deltaBadge = st.isBasis
+          ? '<span class="text-slate-400 font-sans text-[11px]">Basis Awal</span>'
+          : '<span class="px-2 py-0.5 rounded-full text-[11px] font-bold ' + (st.isFinal ? 'bg-amber-400 text-red-950' : (delta >= 0 ? 'bg-emerald-50 text-emerald-700' : 'bg-rose-50 text-rose-700')) + '">' + fmtSign(delta) + ' pemilih</span>';
+
+        return '<tr class="' + rowClass + '">' +
+          '<td class="py-3 px-4 border-r border-slate-200/70 font-sans font-bold">' + st.label + '</td>' +
+          '<td class="py-3 px-4 border-r border-slate-200/70 text-right ' + (st.isFinal ? 'text-sky-300' : 'text-sky-800 bg-sky-50/30') + '">' + fmt(st.l) + '</td>' +
+          '<td class="py-3 px-4 border-r border-slate-200/70 text-right ' + (st.isFinal ? 'text-pink-300' : 'text-pink-800 bg-pink-50/30') + '">' + fmt(st.p) + '</td>' +
+          '<td class="py-3 px-4 border-r border-slate-200/70 text-right font-extrabold ' + (st.isFinal ? 'text-amber-300 text-sm' : 'text-slate-900 bg-slate-100/50') + '">' + fmt(st.total) + '</td>' +
+          '<td class="py-3 px-4 border-r border-slate-200/70 text-center text-[11px] ' + (st.isFinal ? 'text-slate-200' : 'text-slate-600') + '">' + pctL + '% / ' + pctP + '%</td>' +
+          '<td class="py-3 px-4 text-right">' + deltaBadge + '</td>' +
+        '</tr>';
+      }).join('');
+
+      if (typeof Chart === 'undefined') return;
+      const totalLineData = [totals.awal].concat(qSeries.map(function(q) { return q.akhir; }));
+      const baruBarData = [null].concat(qSeries.map(function(q) { return q.baru; }));
+      const tmsBarData = [null].concat(qSeries.map(function(q) { return q.tms; }));
+      const allTotals = totalLineData.filter(function(v) { return v !== null; });
+      const minTotal = Math.min.apply(null, allTotals);
+      const maxTotal = Math.max.apply(null, allTotals);
+
+      if (charts.tren) charts.tren.destroy();
+      charts.tren = new Chart(document.getElementById('chartTrenPemilih'), {
+        type: 'bar',
+        data: {
+          labels: ['Basis TW 4 ' + prevYear, 'TW 1 ' + currentYear, 'TW 2 ' + currentYear, 'TW 3 ' + currentYear, 'TW 4 ' + currentYear],
+          datasets: [
+            {
+              type: 'line',
+              label: 'Total Pemilih Aktif',
+              data: totalLineData,
+              borderColor: '#991b1b',
+              backgroundColor: '#991b1b',
+              borderWidth: 3,
+              pointRadius: 5,
+              pointBackgroundColor: '#ffffff',
+              pointBorderColor: '#991b1b',
+              pointBorderWidth: 2.5,
+              tension: 0.25,
+              yAxisID: 'yTotal',
+              order: 1,
+              datalabels: {
+                display: true,
+                align: 'top',
+                offset: 6,
+                color: '#7f1d1d',
+                backgroundColor: 'rgba(255, 255, 255, 0.92)',
+                borderColor: '#fecaca',
+                borderWidth: 1,
+                borderRadius: 5,
+                padding: { top: 2, bottom: 2, left: 6, right: 6 },
+                font: { family: 'JetBrains Mono', size: 11, weight: 'bold' },
+                formatter: function(v) { return v ? fmt(v) : ''; }
+              }
+            },
+            {
+              type: 'bar',
+              label: 'Pemilih Baru (+)',
+              data: baruBarData,
+              backgroundColor: 'rgba(16, 185, 129, 0.85)',
+              borderRadius: 6,
+              barPercentage: 0.45,
+              yAxisID: 'yMutasi',
+              order: 2,
+              datalabels: {
+                display: function(ctx) { return ctx.dataset.data[ctx.dataIndex] !== null; },
+                anchor: 'end',
+                align: 'top',
+                offset: 2,
+                color: '#065f46',
+                font: { family: 'JetBrains Mono', size: 10, weight: 'bold' },
+                formatter: function(v) { return v ? ('+' + fmt(v)) : ''; }
+              }
+            },
+            {
+              type: 'bar',
+              label: 'Pemilih TMS (-)',
+              data: tmsBarData,
+              backgroundColor: 'rgba(244, 63, 94, 0.85)',
+              borderRadius: 6,
+              barPercentage: 0.45,
+              yAxisID: 'yMutasi',
+              order: 3,
+              datalabels: {
+                display: function(ctx) { return ctx.dataset.data[ctx.dataIndex] !== null; },
+                anchor: 'end',
+                align: 'top',
+                offset: 2,
+                color: '#9f1239',
+                font: { family: 'JetBrains Mono', size: 10, weight: 'bold' },
+                formatter: function(v) { return v ? ('-' + fmt(v)) : ''; }
+              }
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          layout: { padding: { top: 26, right: 16, left: 8 } },
+          interaction: { mode: 'index', intersect: false },
+          plugins: {
+            legend: { display: false },
+            tooltip: { callbacks: { label: function(ctx) { return ctx.dataset.label + ': ' + fmt(ctx.raw) + ' Pemilih'; } } }
+          },
+          scales: {
+            x: { grid: { display: false }, ticks: { font: { weight: 'bold', size: 11 } } },
+            yTotal: {
+              type: 'linear',
+              position: 'left',
+              min: Math.floor((minTotal - 800) / 500) * 500,
+              max: Math.ceil((maxTotal + 1200) / 500) * 500,
+              ticks: { font: { family: 'JetBrains Mono', size: 10 }, callback: function(v) { return fmt(v); } },
+              title: { display: true, text: 'Total Pemilih Aktif', font: { size: 11, weight: 'bold' }, color: '#991b1b' }
+            },
+            yMutasi: {
+              type: 'linear',
+              position: 'right',
+              beginAtZero: true,
+              suggestedMax: 4500,
+              grid: { drawOnChartArea: false },
+              ticks: { font: { family: 'JetBrains Mono', size: 10 }, callback: function(v) { return fmt(v); } },
+              title: { display: true, text: 'Mutasi Baru / TMS', font: { size: 11, weight: 'bold' }, color: '#475569' }
+            }
+          }
+        }
+      });
+    }
+
+    // ==================== TAB 2: REKAP PER TRIWULAN ====================
+    function selectTW(tw) {
+      currentTW = tw;
+      ['TW1', 'TW2', 'TW3', 'TW4'].forEach(function(id) {
+        const pill = document.getElementById('pill-' + id);
+        if (id === tw) {
+          pill.className = 'tw-pill px-4 py-2 rounded-xl text-xs font-bold bg-red-800 text-white cursor-pointer shadow-sm';
+        } else {
+          pill.className = 'tw-pill px-4 py-2 rounded-xl text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 cursor-pointer';
+        }
+      });
+      renderTWTable();
+    }
+
+    function renderTWTable() {
+      const pdpbData = getPdpbData();
+      const list = pdpbData[currentTW] || [];
+      if (list.length === 0) return;
+
+      const labelsMap = {
+        TW1: 'Triwulan I (TW 1)',
+        TW2: 'Triwulan II (TW 2)',
+        TW3: 'Triwulan III (TW 3)',
+        TW4: 'Triwulan IV (TW 4)'
+      };
+      document.getElementById('tw-table-title').textContent = 'Rincian Rekapitulasi PDPB ' + labelsMap[currentTW] + ' Tahun ' + currentYear;
+
+      const query = (document.getElementById('search-kec').value || '').trim().toUpperCase();
+      let tAwal = 0, tBaruPot = 0, tBaruIn = 0, tDie = 0, tOut = 0, tDup = 0, tTni = 0, tPolri = 0;
+      let tUbahKK = 0, tUbahNama = 0, tUbahTpt = 0, tUbahKawin = 0, tAkhir = 0, tAkhirL = 0, tAkhirP = 0;
+
+      list.forEach(function(r) {
+        tAwal += r.awal; tBaruPot += r.baruPot; tBaruIn += r.baruIn;
+        tDie += r.tmsDie; tOut += r.tmsOut; tDup += r.tmsDup; tTni += r.tmsTni; tPolri += r.tmsPolri;
+        tUbahKK += r.ubahKK; tUbahNama += r.ubahNama; tUbahTpt += r.ubahTpt; tUbahKawin += r.ubahKawin;
+        tAkhir += r.akhir; tAkhirL += (r.akhirL || 0); tAkhirP += (r.akhirP || 0);
+      });
+
+      const totalBaru = tBaruPot + tBaruIn;
+      const totalTms = tDie + tOut + tDup + tTni + tPolri;
+      const totalUbah = tUbahKK + tUbahNama + tUbahTpt + tUbahKawin;
+
+      document.getElementById('tw-summary-cards').innerHTML =
+        '<div class="bg-white rounded-2xl p-4 border border-slate-200/80 shadow-xs">' +
+          '<p class="text-[11px] font-bold text-slate-500 uppercase">Pemilih Awal ' + currentTW + '</p>' +
+          '<p class="text-xl font-extrabold font-num text-slate-900 mt-1">' + fmt(tAwal) + '</p>' +
+        '</div>' +
+        '<div class="bg-white rounded-2xl p-4 border border-emerald-200/80 shadow-xs">' +
+          '<p class="text-[11px] font-bold text-emerald-700 uppercase">Pemilih Baru (+)</p>' +
+          '<p class="text-xl font-extrabold font-num text-emerald-700 mt-1">+' + fmt(totalBaru) + '</p>' +
+          '<p class="text-[11px] font-num text-slate-500 mt-0.5">Potensial: ' + fmt(tBaruPot) + ' | Masuk: ' + fmt(tBaruIn) + '</p>' +
+        '</div>' +
+        '<div class="bg-white rounded-2xl p-4 border border-rose-200/80 shadow-xs">' +
+          '<p class="text-[11px] font-bold text-rose-700 uppercase">Pemilih TMS (-)</p>' +
+          '<p class="text-xl font-extrabold font-num text-rose-700 mt-1">-' + fmt(totalTms) + '</p>' +
+          '<p class="text-[11px] font-num text-slate-500 mt-0.5">Meninggal: ' + fmt(tDie) + ' | Keluar: ' + fmt(tOut) + '</p>' +
+        '</div>' +
+        '<div class="bg-slate-900 text-white rounded-2xl p-4 shadow-xs">' +
+          '<p class="text-[11px] font-bold text-amber-300 uppercase">Pemilih Akhir ' + currentTW + '</p>' +
+          '<p class="text-xl font-extrabold font-num mt-1">' + fmt(tAkhir) + '</p>' +
+          '<p class="text-[11px] font-num text-slate-300 mt-0.5">L: ' + fmt(tAkhirL) + ' | P: ' + fmt(tAkhirP) + '</p>' +
+        '</div>';
+
+      const filtered = list.map(function(r, idx) {
+        return Object.assign({}, r, { origIdx: idx });
+      }).filter(function(r) {
+        return !query || r.kec.indexOf(query) !== -1;
+      });
+
+      const rowsHtml = filtered.map(function(r, i) {
+        const jmlBaru = r.baruPot + r.baruIn;
+        const jmlTms = r.tmsDie + r.tmsOut + r.tmsDup + r.tmsTni + r.tmsPolri;
+        const jmlUbah = getTotalUbah(r);
+        return '<tr class="hover:bg-slate-50">' +
+          '<td class="py-2.5 px-2.5 border-r border-slate-100 text-center text-slate-500">' + (i + 1) + '</td>' +
+          '<td class="py-2.5 px-3 border-r border-slate-100 font-sans font-bold text-slate-800 whitespace-nowrap">' + r.kec + '</td>' +
+          '<td class="py-2.5 px-2.5 border-r border-slate-100 text-right text-slate-700">' + fmt(r.awal) + '</td>' +
+          '<td class="py-2.5 px-2 text-right text-emerald-700">' + fmt(r.baruPot) + '</td>' +
+          '<td class="py-2.5 px-2 text-right text-emerald-700">' + fmt(r.baruIn) + '</td>' +
+          '<td class="py-2.5 px-2 border-r border-slate-100 text-right font-bold text-emerald-800 bg-emerald-50/40">' + fmt(jmlBaru) + '</td>' +
+          '<td class="py-2.5 px-2 text-right text-rose-700">' + fmt(r.tmsDie) + '</td>' +
+          '<td class="py-2.5 px-2 text-right text-rose-700">' + fmt(r.tmsOut) + '</td>' +
+          '<td class="py-2.5 px-2 text-right text-rose-700">' + fmt(r.tmsDup) + '</td>' +
+          '<td class="py-2.5 px-2 text-right text-rose-700">' + fmt(r.tmsTni) + '</td>' +
+          '<td class="py-2.5 px-2 text-right text-rose-700">' + fmt(r.tmsPolri) + '</td>' +
+          '<td class="py-2.5 px-2 border-r border-slate-100 text-right font-bold text-rose-800 bg-rose-50/40">' + fmt(jmlTms) + '</td>' +
+          '<td class="py-2.5 px-2 text-right text-amber-700">' + fmt(r.ubahKK) + '</td>' +
+          '<td class="py-2.5 px-2 text-right text-amber-700">' + fmt(r.ubahNama) + '</td>' +
+          '<td class="py-2.5 px-2 text-right text-amber-700">' + fmt(r.ubahTpt) + '</td>' +
+          '<td class="py-2.5 px-2 text-right text-amber-700">' + fmt(r.ubahKawin) + '</td>' +
+          '<td class="py-2.5 px-2 border-r border-slate-100 text-right font-bold text-amber-800 bg-amber-50/40">' + fmt(jmlUbah) + '</td>' +
+          '<td class="py-2.5 px-2 text-right text-sky-800 bg-sky-50/30">' + fmt(r.akhirL) + '</td>' +
+          '<td class="py-2.5 px-2 text-right text-pink-800 bg-pink-50/30">' + fmt(r.akhirP) + '</td>' +
+          '<td class="py-2.5 px-2.5 text-right font-extrabold text-slate-900 bg-slate-100/60">' + fmt(r.akhir) + '</td>' +
+          '<td class="admin-only ' + (isAdminMode ? '' : 'hidden') + ' py-2.5 px-2.5 border-l border-slate-100 text-center">' +
+            '<button onclick="openInputModal(' + r.origIdx + ')" class="px-2.5 py-1 rounded-lg bg-amber-100 hover:bg-amber-200 text-amber-900 font-sans font-bold text-[11px] cursor-pointer">Edit</button>' +
+          '</td>' +
+        '</tr>';
+      }).join('');
+
+      const footerHtml =
+        '<tr class="bg-slate-900 text-white font-bold">' +
+          '<td colspan="2" class="py-3 px-3 text-center font-sans uppercase tracking-wider">TOTAL KABUPATEN</td>' +
+          '<td class="py-3 px-2.5 text-right">' + fmt(tAwal) + '</td>' +
+          '<td class="py-3 px-2 text-right text-emerald-300">' + fmt(tBaruPot) + '</td>' +
+          '<td class="py-3 px-2 text-right text-emerald-300">' + fmt(tBaruIn) + '</td>' +
+          '<td class="py-3 px-2 text-right text-emerald-300 bg-emerald-950/50">' + fmt(totalBaru) + '</td>' +
+          '<td class="py-3 px-2 text-right text-rose-300">' + fmt(tDie) + '</td>' +
+          '<td class="py-3 px-2 text-right text-rose-300">' + fmt(tOut) + '</td>' +
+          '<td class="py-3 px-2 text-right text-rose-300">' + fmt(tDup) + '</td>' +
+          '<td class="py-3 px-2 text-right text-rose-300">' + fmt(tTni) + '</td>' +
+          '<td class="py-3 px-2 text-right text-rose-300">' + fmt(tPolri) + '</td>' +
+          '<td class="py-3 px-2 text-right text-rose-300 bg-rose-950/50">' + fmt(totalTms) + '</td>' +
+          '<td class="py-3 px-2 text-right text-amber-300">' + fmt(tUbahKK) + '</td>' +
+          '<td class="py-3 px-2 text-right text-amber-300">' + fmt(tUbahNama) + '</td>' +
+          '<td class="py-3 px-2 text-right text-amber-300">' + fmt(tUbahTpt) + '</td>' +
+          '<td class="py-3 px-2 text-right text-amber-300">' + fmt(tUbahKawin) + '</td>' +
+          '<td class="py-3 px-2 text-right text-amber-300 bg-amber-950/50">' + fmt(totalUbah) + '</td>' +
+          '<td class="py-3 px-2 text-right text-sky-300">' + fmt(tAkhirL) + '</td>' +
+          '<td class="py-3 px-2 text-right text-pink-300">' + fmt(tAkhirP) + '</td>' +
+          '<td class="py-3 px-2.5 text-right text-amber-300 text-sm">' + fmt(tAkhir) + '</td>' +
+          '<td class="admin-only ' + (isAdminMode ? '' : 'hidden') + ' py-3 px-2.5"></td>' +
+        '</tr>';
+
+      document.getElementById('tbody-triwulan').innerHTML = rowsHtml + footerHtml;
+    }
+
+    // ==================== TAB 3: REKAPITULASI ====================
+    function initRekapKecFilter() {
+      const sel = document.getElementById('filter-rekap-kec');
+      if (!sel) return;
+      sel.innerHTML = '<option value="ALL">Semua Kecamatan (Kab. Hulu Sungai Tengah)</option>' +
+        KECAMATAN.map(function(k) { return '<option value="' + k + '">' + k + '</option>'; }).join('');
+    }
+
+    function onFilterRekapChange() {
+      selectedRekapTW = document.getElementById('filter-rekap-tw').value;
+      selectedRekapKec = document.getElementById('filter-rekap-kec').value;
+      renderRekapitulasiTab();
+    }
+
+    function renderAktifPerKecamatanTable() {
+      const pdpbData = getPdpbData();
+      const tbody = document.getElementById('tbody-aktif-per-kecamatan');
+      if (!tbody || !pdpbData.TW1 || pdpbData.TW1.length === 0) return;
+
+      document.getElementById('aktif-kec-table-title').textContent = 'Rekapitulasi Pemilih Aktif Per Kecamatan Tiap Triwulan (LK | PR | Jumlah) Tahun ' + currentYear;
+
+      const rowsData = KECAMATAN.map(function(kec, idx) {
+        const r1 = (pdpbData.TW1 && pdpbData.TW1[idx]) || { akhirL: 0, akhirP: 0, akhir: 0 };
+        const r2 = (pdpbData.TW2 && pdpbData.TW2[idx]) || { akhirL: 0, akhirP: 0, akhir: 0 };
+        const r3 = (pdpbData.TW3 && pdpbData.TW3[idx]) || { akhirL: 0, akhirP: 0, akhir: 0 };
+        const r4 = (pdpbData.TW4 && pdpbData.TW4[idx]) || { akhirL: 0, akhirP: 0, akhir: 0 };
+        return {
+          kec: kec,
+          tw1L: r1.akhirL || 0, tw1P: r1.akhirP || 0, tw1J: r1.akhir || 0,
+          tw2L: r2.akhirL || 0, tw2P: r2.akhirP || 0, tw2J: r2.akhir || 0,
+          tw3L: r3.akhirL || 0, tw3P: r3.akhirP || 0, tw3J: r3.akhir || 0,
+          tw4L: r4.akhirL || 0, tw4P: r4.akhirP || 0, tw4J: r4.akhir || 0
+        };
+      }).filter(function(item) {
+        return selectedRekapKec === 'ALL' || item.kec === selectedRekapKec;
+      });
+
+      const tot = rowsData.reduce(function(acc, r) {
+        acc.tw1L += r.tw1L; acc.tw1P += r.tw1P; acc.tw1J += r.tw1J;
+        acc.tw2L += r.tw2L; acc.tw2P += r.tw2P; acc.tw2J += r.tw2J;
+        acc.tw3L += r.tw3L; acc.tw3P += r.tw3P; acc.tw3J += r.tw3J;
+        acc.tw4L += r.tw4L; acc.tw4P += r.tw4P; acc.tw4J += r.tw4J;
+        return acc;
+      }, { tw1L: 0, tw1P: 0, tw1J: 0, tw2L: 0, tw2P: 0, tw2J: 0, tw3L: 0, tw3P: 0, tw3J: 0, tw4L: 0, tw4P: 0, tw4J: 0 });
+
+      const bodyHtml = rowsData.map(function(r, i) {
+        return '<tr class="hover:bg-slate-50">' +
+          '<td class="py-2.5 px-2.5 border-r border-slate-100 text-center text-slate-500">' + (i + 1) + '</td>' +
+          '<td class="py-2.5 px-3 border-r border-slate-100 font-sans font-bold text-slate-800 whitespace-nowrap">' + r.kec + '</td>' +
+          '<td class="py-2.5 px-2 text-right text-sky-800 bg-sky-50/20">' + fmt(r.tw1L) + '</td>' +
+          '<td class="py-2.5 px-2 text-right text-pink-800 bg-sky-50/20">' + fmt(r.tw1P) + '</td>' +
+          '<td class="py-2.5 px-2 border-r border-slate-200 text-right font-bold text-slate-900 bg-sky-50/50">' + fmt(r.tw1J) + '</td>' +
+
+          '<td class="py-2.5 px-2 text-right text-sky-800 bg-indigo-50/20">' + fmt(r.tw2L) + '</td>' +
+          '<td class="py-2.5 px-2 text-right text-pink-800 bg-indigo-50/20">' + fmt(r.tw2P) + '</td>' +
+          '<td class="py-2.5 px-2 border-r border-slate-200 text-right font-bold text-slate-900 bg-indigo-50/50">' + fmt(r.tw2J) + '</td>' +
+
+          '<td class="py-2.5 px-2 text-right text-sky-800 bg-emerald-50/20">' + fmt(r.tw3L) + '</td>' +
+          '<td class="py-2.5 px-2 text-right text-pink-800 bg-emerald-50/20">' + fmt(r.tw3P) + '</td>' +
+          '<td class="py-2.5 px-2 border-r border-slate-200 text-right font-bold text-slate-900 bg-emerald-50/50">' + fmt(r.tw3J) + '</td>' +
+
+          '<td class="py-2.5 px-2 text-right text-sky-800 bg-amber-50/20">' + fmt(r.tw4L) + '</td>' +
+          '<td class="py-2.5 px-2 text-right text-pink-800 bg-amber-50/20">' + fmt(r.tw4P) + '</td>' +
+          '<td class="py-2.5 px-2 text-right font-extrabold text-slate-950 bg-amber-100/50">' + fmt(r.tw4J) + '</td>' +
+        '</tr>';
+      }).join('');
+
+      const footHtml =
+        '<tr class="bg-slate-900 text-white font-bold">' +
+          '<td colspan="2" class="py-3 px-3 text-center font-sans uppercase tracking-wider">TOTAL ' + (selectedRekapKec === 'ALL' ? 'KABUPATEN' : selectedRekapKec) + '</td>' +
+          '<td class="py-3 px-2 text-right text-sky-300">' + fmt(tot.tw1L) + '</td>' +
+          '<td class="py-3 px-2 text-right text-pink-300">' + fmt(tot.tw1P) + '</td>' +
+          '<td class="py-3 px-2 border-r border-slate-700 text-right text-white bg-sky-950/60">' + fmt(tot.tw1J) + '</td>' +
+
+          '<td class="py-3 px-2 text-right text-sky-300">' + fmt(tot.tw2L) + '</td>' +
+          '<td class="py-3 px-2 text-right text-pink-300">' + fmt(tot.tw2P) + '</td>' +
+          '<td class="py-3 px-2 border-r border-slate-700 text-right text-white bg-indigo-950/60">' + fmt(tot.tw2J) + '</td>' +
+
+          '<td class="py-3 px-2 text-right text-sky-300">' + fmt(tot.tw3L) + '</td>' +
+          '<td class="py-3 px-2 text-right text-pink-300">' + fmt(tot.tw3P) + '</td>' +
+          '<td class="py-3 px-2 border-r border-slate-700 text-right text-white bg-emerald-950/60">' + fmt(tot.tw3J) + '</td>' +
+
+          '<td class="py-3 px-2 text-right text-sky-300">' + fmt(tot.tw4L) + '</td>' +
+          '<td class="py-3 px-2 text-right text-pink-300">' + fmt(tot.tw4P) + '</td>' +
+          '<td class="py-3 px-2 text-right text-amber-300 bg-amber-950/60">' + fmt(tot.tw4J) + '</td>' +
+        '</tr>';
+
+      tbody.innerHTML = bodyHtml + footHtml;
+    }
+
+    function renderRekapitulasiTab() {
+      const pdpbData = getPdpbData();
+      if (!pdpbData.TW1 || pdpbData.TW1.length === 0) return;
+
+      const allRows = computeAnnualSummary(selectedRekapTW);
+      const filteredRows = selectedRekapKec === 'ALL' ? allRows : allRows.filter(function(r) { return r.kec === selectedRekapKec; });
+
+      const twTextMap = {
+        ALL: 'Semua Triwulan (TW 1 – TW 4)',
+        TW1: 'Triwulan I (TW 1)',
+        TW2: 'Triwulan II (TW 2)',
+        TW3: 'Triwulan III (TW 3)',
+        TW4: 'Triwulan IV (TW 4)'
+      };
+      const kecText = selectedRekapKec === 'ALL' ? 'Seluruh Kabupaten (11 Kecamatan)' : ('Kecamatan ' + selectedRekapKec);
+      document.getElementById('rekap-scope-title').textContent = 'Rekapitulasi PDPB ' + currentYear + ' — ' + kecText + ' • ' + twTextMap[selectedRekapTW];
+      document.getElementById('resume-table-title').textContent = 'Tabel Resume Pelaksanaan PDPB Tahun ' + currentYear;
+
+      const totals = filteredRows.reduce(function(acc, r) {
+        acc.awal += r.awal; acc.baruPot += r.baruPot; acc.baruIn += r.baruIn; acc.totalBaru += r.totalBaru;
+        acc.tmsDie += r.tmsDie; acc.tmsOut += r.tmsOut; acc.tmsDup += r.tmsDup; acc.tmsTni += r.tmsTni; acc.tmsPolri += r.tmsPolri; acc.totalTms += r.totalTms;
+        acc.ubahKK += r.ubahKK; acc.ubahNama += r.ubahNama; acc.ubahTpt += r.ubahTpt; acc.ubahKawin += r.ubahKawin; acc.ubah += r.ubah;
+        acc.akhir += r.akhir; acc.akhirL += r.akhirL; acc.akhirP += r.akhirP; acc.diff += r.diff;
+        return acc;
+      }, { awal: 0, baruPot: 0, baruIn: 0, totalBaru: 0, tmsDie: 0, tmsOut: 0, tmsDup: 0, tmsTni: 0, tmsPolri: 0, totalTms: 0, ubahKK: 0, ubahNama: 0, ubahTpt: 0, ubahKawin: 0, ubah: 0, akhir: 0, akhirL: 0, akhirP: 0, diff: 0 });
+
+      const activeTWKeys = selectedRekapTW === 'ALL' ? ['TW1', 'TW2', 'TW3', 'TW4'] : [selectedRekapTW];
+      const qSeries = activeTWKeys.map(function(tw) {
+        const list = (pdpbData[tw] || []).filter(function(r) { return selectedRekapKec === 'ALL' || r.kec === selectedRekapKec; });
+        const awal = list.reduce(function(s, r) { return s + r.awal; }, 0);
+        const baru = list.reduce(function(s, r) { return s + r.baruPot + r.baruIn; }, 0);
+        const tms = list.reduce(function(s, r) { return s + r.tmsDie + r.tmsOut + r.tmsDup + r.tmsTni + r.tmsPolri; }, 0);
+        const ubah = list.reduce(function(s, r) { return s + getTotalUbah(r); }, 0);
+        const akhir = awal + baru - tms;
+        return { quarter: tw, awal: awal, baru: baru, tms: tms, ubah: ubah, akhir: akhir };
+      });
+
+      const prevYear = String(parseInt(currentYear, 10) - 1);
+      const stages = [
+        { badge: 'TAHAP 0 • BASIS', title: 'Pemilih Awal (' + (selectedRekapTW === 'ALL' ? ('TW 4 ' + prevYear) : selectedRekapTW) + ')', val: totals.awal, sub: 'Basis data awal periode', cls: 'bg-slate-50 border-slate-200 text-slate-900' }
+      ].concat(qSeries.map(function(q, idx) {
+        return {
+          badge: 'TAHAP ' + (idx + 1) + ' • ' + q.quarter,
+          title: 'Hasil Pleno ' + q.quarter + ' ' + currentYear,
+          val: q.akhir,
+          sub: '+' + fmt(q.baru) + ' Baru | -' + fmt(q.tms) + ' TMS | ' + fmt(q.ubah) + ' Ubah',
+          cls: idx === qSeries.length - 1 ? 'bg-gradient-to-br from-red-900 to-slate-900 text-white border-red-950' : 'bg-white border-slate-200 text-slate-900'
+        };
+      }));
+
+      document.getElementById('waterfall-cards').innerHTML = stages.map(function(st) {
+        return '<div class="rounded-2xl p-4 border shadow-xs ' + st.cls + '">' +
+          '<span class="text-[10px] font-extrabold uppercase tracking-wider opacity-80">' + st.badge + '</span>' +
+          '<p class="text-xs font-bold mt-1 opacity-90">' + st.title + '</p>' +
+          '<p class="text-xl font-extrabold font-num mt-1.5">' + fmt(st.val) + '</p>' +
+          '<p class="text-[11px] font-num mt-1 opacity-80">' + st.sub + '</p>' +
+        '</div>';
+      }).join('');
+
+      renderAktifPerKecamatanTable();
+
+      const tbodyHtml = filteredRows.map(function(r, i) {
+        return '<tr class="hover:bg-slate-50">' +
+          '<td class="py-2.5 px-2.5 border-r border-slate-100 text-center text-slate-500">' + (i + 1) + '</td>' +
+          '<td class="py-2.5 px-3 border-r border-slate-100 font-sans font-bold text-slate-800 whitespace-nowrap">' + r.kec + '</td>' +
+          '<td class="py-2.5 px-2.5 border-r border-slate-100 text-right">' + fmt(r.awal) + '</td>' +
+          '<td class="py-2.5 px-2 text-right text-emerald-700">' + fmt(r.baruPot) + '</td>' +
+          '<td class="py-2.5 px-2 text-right text-emerald-700">' + fmt(r.baruIn) + '</td>' +
+          '<td class="py-2.5 px-2 border-r border-slate-100 text-right font-bold text-emerald-800 bg-emerald-50/40">' + fmt(r.totalBaru) + '</td>' +
+          '<td class="py-2.5 px-2 text-right text-rose-700">' + fmt(r.tmsDie) + '</td>' +
+          '<td class="py-2.5 px-2 text-right text-rose-700">' + fmt(r.tmsOut) + '</td>' +
+          '<td class="py-2.5 px-2 text-right text-rose-700">' + fmt(r.tmsDup + r.tmsTni + r.tmsPolri) + '</td>' +
+          '<td class="py-2.5 px-2 border-r border-slate-100 text-right font-bold text-rose-800 bg-rose-50/40">' + fmt(r.totalTms) + '</td>' +
+          '<td class="py-2.5 px-2 text-right text-amber-700">' + fmt(r.ubahKK) + '</td>' +
+          '<td class="py-2.5 px-2 text-right text-amber-700">' + fmt(r.ubahNama) + '</td>' +
+          '<td class="py-2.5 px-2 text-right text-amber-700">' + fmt(r.ubahTpt) + '</td>' +
+          '<td class="py-2.5 px-2 text-right text-amber-700">' + fmt(r.ubahKawin) + '</td>' +
+          '<td class="py-2.5 px-2 border-r border-slate-100 text-right font-bold text-amber-800 bg-amber-50/40">' + fmt(r.ubah) + '</td>' +
+          '<td class="py-2.5 px-2 text-right text-sky-800 bg-sky-50/30">' + fmt(r.akhirL) + '</td>' +
+          '<td class="py-2.5 px-2 text-right text-pink-800 bg-pink-50/30">' + fmt(r.akhirP) + '</td>' +
+          '<td class="py-2.5 px-2.5 border-r border-slate-100 text-right font-extrabold text-slate-900 bg-slate-100/60">' + fmt(r.akhir) + '</td>' +
+          '<td class="py-2.5 px-2.5 text-right font-bold ' + (r.diff >= 0 ? 'text-emerald-700' : 'text-rose-700') + '">' + fmtSign(r.diff) + '</td>' +
+        '</tr>';
+      }).join('');
+
+      const tfootHtml =
+        '<tr class="bg-slate-900 text-white font-bold">' +
+          '<td colspan="2" class="py-3 px-3 text-center font-sans uppercase">TOTAL REKAPITULASI</td>' +
+          '<td class="py-3 px-2.5 text-right">' + fmt(totals.awal) + '</td>' +
+          '<td class="py-3 px-2 text-right text-emerald-300">' + fmt(totals.baruPot) + '</td>' +
+          '<td class="py-3 px-2 text-right text-emerald-300">' + fmt(totals.baruIn) + '</td>' +
+          '<td class="py-3 px-2 text-right text-emerald-300 bg-emerald-950/50">' + fmt(totals.totalBaru) + '</td>' +
+          '<td class="py-3 px-2 text-right text-rose-300">' + fmt(totals.tmsDie) + '</td>' +
+          '<td class="py-3 px-2 text-right text-rose-300">' + fmt(totals.tmsOut) + '</td>' +
+          '<td class="py-3 px-2 text-right text-rose-300">' + fmt(totals.tmsDup + totals.tmsTni + totals.tmsPolri) + '</td>' +
+          '<td class="py-3 px-2 text-right text-rose-300 bg-rose-950/50">' + fmt(totals.totalTms) + '</td>' +
+          '<td class="py-3 px-2 text-right text-amber-300">' + fmt(totals.ubahKK) + '</td>' +
+          '<td class="py-3 px-2 text-right text-amber-300">' + fmt(totals.ubahNama) + '</td>' +
+          '<td class="py-3 px-2 text-right text-amber-300">' + fmt(totals.ubahTpt) + '</td>' +
+          '<td class="py-3 px-2 text-right text-amber-300">' + fmt(totals.ubahKawin) + '</td>' +
+          '<td class="py-3 px-2 text-right text-amber-300 bg-amber-950/50">' + fmt(totals.ubah) + '</td>' +
+          '<td class="py-3 px-2 text-right text-sky-300">' + fmt(totals.akhirL) + '</td>' +
+          '<td class="py-3 px-2 text-right text-pink-300">' + fmt(totals.akhirP) + '</td>' +
+          '<td class="py-3 px-2.5 text-right text-amber-300">' + fmt(totals.akhir) + '</td>' +
+          '<td class="py-3 px-2.5 text-right text-emerald-300">' + fmtSign(totals.diff) + '</td>' +
+        '</tr>';
+      document.getElementById('tbody-resume-tahunan').innerHTML = tbodyHtml + tfootHtml;
+
+      renderRekapCharts(qSeries, totals, filteredRows);
+    }
+
+    function renderRekapCharts(qSeries, totals, filteredRows) {
+      if (typeof Chart === 'undefined') return;
+
+      if (charts.dinamika) charts.dinamika.destroy();
+      charts.dinamika = new Chart(document.getElementById('chartDinamikaTW'), {
+        type: 'bar',
+        data: {
+          labels: qSeries.map(function(q) { return q.quarter; }),
+          datasets: [
+            { label: 'Pemilih Baru', data: qSeries.map(function(q) { return q.baru; }), backgroundColor: '#10b981', borderRadius: 5, datalabels: { display: false } },
+            { label: 'Pemilih TMS', data: qSeries.map(function(q) { return q.tms; }), backgroundColor: '#f43f5e', borderRadius: 5, datalabels: { display: false } },
+            { label: 'Ubah Data', data: qSeries.map(function(q) { return q.ubah; }), backgroundColor: '#f59e0b', borderRadius: 5, datalabels: { display: false } }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { position: 'top', labels: { font: { size: 11, weight: 'bold' } } } },
+          scales: { y: { beginAtZero: true, ticks: { font: { family: 'JetBrains Mono', size: 10 } } } }
+        }
+      });
+
+      const tmsItems = [
+        { label: 'Pindah Keluar', val: totals.tmsOut, color: '#e11d48' },
+        { label: 'Meninggal Dunia', val: totals.tmsDie, color: '#f43f5e' },
+        { label: 'Data Ganda', val: totals.tmsDup, color: '#fb7185' },
+        { label: 'Menjadi TNI', val: totals.tmsTni, color: '#fda4af' },
+        { label: 'Menjadi Polri', val: totals.tmsPolri, color: '#9f1239' }
+      ];
+
+      document.getElementById('tms-legend-list').innerHTML = tmsItems.map(function(item) {
+        const pct = totals.totalTms > 0 ? ((item.val / totals.totalTms) * 100).toFixed(1) : '0.0';
+        return '<div class="flex items-center justify-between p-2 rounded-lg bg-slate-50 border border-slate-100">' +
+          '<div class="flex items-center gap-2">' +
+            '<span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:' + item.color + '"></span>' +
+            '<span class="font-semibold text-slate-700">' + item.label + '</span>' +
+          '</div>' +
+          '<span class="font-num font-bold text-slate-900">' + fmt(item.val) + ' <span class="text-slate-400 font-normal">(' + pct + '%)</span></span>' +
+        '</div>';
+      }).join('');
+
+      if (charts.tms) charts.tms.destroy();
+      charts.tms = new Chart(document.getElementById('chartKomposisiTMS'), {
+        type: 'doughnut',
+        data: {
+          labels: tmsItems.map(function(i) { return i.label; }),
+          datasets: [{
+            data: tmsItems.map(function(i) { return i.val; }),
+            backgroundColor: tmsItems.map(function(i) { return i.color; }),
+            borderWidth: 2,
+            borderColor: '#ffffff',
+            datalabels: { display: false }
+          }]
+        },
+        options: { responsive: true, maintainAspectRatio: false, cutout: '62%', plugins: { legend: { display: false } } }
+      });
+
+      if (charts.baruUbah) charts.baruUbah.destroy();
+      charts.baruUbah = new Chart(document.getElementById('chartKomposisiBaruUbah'), {
+        type: 'bar',
+        data: {
+          labels: ['Baru: Potensial', 'Baru: Pindom Masuk', 'Ubah: KK', 'Ubah: Nama', 'Ubah: Status Kawin', 'Ubah: Tempat Lahir'],
+          datasets: [{
+            label: 'Jumlah Pemilih',
+            data: [totals.baruPot, totals.baruIn, totals.ubahKK, totals.ubahNama, totals.ubahKawin, totals.ubahTpt],
+            backgroundColor: ['#059669', '#34d399', '#d97706', '#f59e0b', '#fbbf24', '#fcd34d'],
+            borderRadius: 6,
+            datalabels: { anchor: 'end', align: 'right', offset: 4, color: '#0f172a', font: { family: 'JetBrains Mono', size: 10, weight: 'bold' }, formatter: function(v) { return fmt(v); } }
+          }]
+        },
+        options: {
+          indexAxis: 'y',
+          responsive: true,
+          maintainAspectRatio: false,
+          layout: { padding: { right: 42 } },
+          plugins: { legend: { display: false } },
+          scales: { x: { beginAtZero: true, grid: { display: false } }, y: { ticks: { font: { size: 10, weight: 'bold' } } } }
+        }
+      });
+
+      if (charts.kec) charts.kec.destroy();
+      charts.kec = new Chart(document.getElementById('chartKecamatan'), {
+        type: 'bar',
+        data: {
+          labels: filteredRows.map(function(r) { return r.kec; }),
+          datasets: [
+            { label: 'Baru', data: filteredRows.map(function(r) { return r.totalBaru; }), backgroundColor: '#10b981', borderRadius: 4, datalabels: { display: false } },
+            { label: 'TMS', data: filteredRows.map(function(r) { return r.totalTms; }), backgroundColor: '#f43f5e', borderRadius: 4, datalabels: { display: false } },
+            { label: 'Ubah', data: filteredRows.map(function(r) { return r.ubah; }), backgroundColor: '#f59e0b', borderRadius: 4, datalabels: { display: false } }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { position: 'top', labels: { font: { size: 11, weight: 'bold' } } } },
+          scales: {
+            x: { ticks: { font: { size: 9, weight: 'bold' }, maxRotation: 45, minRotation: 45 } },
+            y: { beginAtZero: true, ticks: { font: { family: 'JetBrains Mono', size: 10 } } }
+          }
+        }
+      });
+    }
+
+    // ==================== TAB 4: DOKUMEN PLENO ====================
+    function formatTanggalIndo(isoStr) {
+      if (!isoStr) return '-';
+      const bulan = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
+      const parts = isoStr.split('-');
+      if (parts.length !== 3) return isoStr;
+      return parseInt(parts[2], 10) + ' ' + (bulan[parseInt(parts[1], 10) - 1] || parts[1]) + ' ' + parts[0];
+    }
+
+    function renderPlenoCards() {
+      const container = document.getElementById('pleno-cards-container');
+      if (!container) return;
+      document.getElementById('pleno-header-title').textContent = 'Arsip & Pratinjau Dokumen Rapat Pleno PDPB Tahun ' + currentYear;
+      const plenoDocs = getPlenoDocs();
+
+      const quarters = [
+        { key: 'TW1', title: 'Triwulan I (TW 1) Tahun ' + currentYear },
+        { key: 'TW2', title: 'Triwulan II (TW 2) Tahun ' + currentYear },
+        { key: 'TW3', title: 'Triwulan III (TW 3) Tahun ' + currentYear },
+        { key: 'TW4', title: 'Triwulan IV (TW 4) Tahun ' + currentYear }
+      ];
+
+      container.innerHTML = quarters.map(function(q) {
+        const doc = plenoDocs[q.key] || { ba: null, sk: null, tglPleno: '', tglSk: '' };
+        const baBtns = doc.ba
+          ? '<div class="flex items-center gap-1.5">' +
+              '<button onclick="previewDoc(\'' + q.key + '\', \'ba\')" class="px-2.5 py-1.5 rounded-lg bg-red-800 hover:bg-red-900 text-white text-[11px] font-bold cursor-pointer">👁️ Previu</button>' +
+              (isAdminMode ? '<button onclick="askDeleteDoc(\'' + q.key + '\', \'ba\')" class="px-2 py-1.5 rounded-lg bg-rose-100 hover:bg-rose-200 text-rose-800 text-[11px] font-bold cursor-pointer">🗑️</button>' : '') +
+            '</div>'
+          : '<span class="text-[11px] text-slate-400 italic">Belum diunggah</span>';
+
+        const baAdmin = isAdminMode
+          ? '<div class="pt-2 border-t border-slate-200/70 flex flex-wrap items-center gap-2">' +
+              '<input type="date" value="' + (doc.tglPleno || '') + '" onchange="updateDocDate(\'' + q.key + '\', \'ba\', this.value)" class="px-2 py-1 text-[11px] border border-slate-300 rounded-lg bg-white">' +
+              '<label class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-900 text-white text-[11px] font-semibold cursor-pointer">⬆️ Unggah BA' +
+                '<input type="file" accept=".pdf,image/*" class="hidden" onchange="handleDocUpload(event, \'' + q.key + '\', \'ba\')">' +
+              '</label>' +
+            '</div>'
+          : '';
+
+        const skBtns = doc.sk
+          ? '<div class="flex items-center gap-1.5">' +
+              '<button onclick="previewDoc(\'' + q.key + '\', \'sk\')" class="px-2.5 py-1.5 rounded-lg bg-red-800 hover:bg-red-900 text-white text-[11px] font-bold cursor-pointer">👁️ Previu</button>' +
+              (isAdminMode ? '<button onclick="askDeleteDoc(\'' + q.key + '\', \'sk\')" class="px-2 py-1.5 rounded-lg bg-rose-100 hover:bg-rose-200 text-rose-800 text-[11px] font-bold cursor-pointer">🗑️</button>' : '') +
+            '</div>'
+          : '<span class="text-[11px] text-slate-400 italic">Belum diunggah</span>';
+
+        const skAdmin = isAdminMode
+          ? '<div class="pt-2 border-t border-slate-200/70 flex flex-wrap items-center gap-2">' +
+              '<input type="date" value="' + (doc.tglSk || '') + '" onchange="updateDocDate(\'' + q.key + '\', \'sk\', this.value)" class="px-2 py-1 text-[11px] border border-slate-300 rounded-lg bg-white">' +
+              '<label class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-900 text-white text-[11px] font-semibold cursor-pointer">⬆️ Unggah SK' +
+                '<input type="file" accept=".pdf,image/*" class="hidden" onchange="handleDocUpload(event, \'' + q.key + '\', \'sk\')">' +
+              '</label>' +
+            '</div>'
+          : '';
+
+        return '<div class="bg-white rounded-2xl p-4 border border-slate-200/80 shadow-xs space-y-3">' +
+          '<div class="flex items-center justify-between border-b border-slate-100 pb-2">' +
+            '<h3 class="text-sm font-extrabold text-slate-900">' + q.title + '</h3>' +
+            '<span class="text-[10px] font-bold px-2 py-0.5 rounded bg-slate-100 text-slate-600">' + q.key + '</span>' +
+          '</div>' +
+          '<div class="p-3 rounded-xl bg-slate-50 border border-slate-200/80 space-y-2">' +
+            '<div class="flex items-center justify-between gap-2">' +
+              '<div><p class="text-xs font-bold text-slate-800">📄 Berita Acara (BA) Pleno</p>' +
+              '<p class="text-[11px] text-slate-500">Tanggal: <strong>' + formatTanggalIndo(doc.tglPleno) + '</strong></p></div>' +
+              baBtns +
+            '</div>' + baAdmin +
+          '</div>' +
+          '<div class="p-3 rounded-xl bg-slate-50 border border-slate-200/80 space-y-2">' +
+            '<div class="flex items-center justify-between gap-2">' +
+              '<div><p class="text-xs font-bold text-slate-800">📜 Surat Keputusan (SK) Penetapan</p>' +
+              '<p class="text-[11px] text-slate-500">Tanggal: <strong>' + formatTanggalIndo(doc.tglSk) + '</strong></p></div>' +
+              skBtns +
+            '</div>' + skAdmin +
+          '</div>' +
+        '</div>';
+      }).join('');
+    }
+
+    function updateDocDate(tw, jenis, val) {
+      if (!isAdminMode) return;
+      sendActionToCloud('updateDocDate', { tw: tw, jenis: jenis, val: val }, 'Menyimpan Tanggal...', 'Memperbarui tanggal dokumen ' + tw + ' (' + currentYear + ')');
+    }
+
+    function handleDocUpload(event, tw, type) {
+      if (!isAdminMode) return;
+      const file = event.target.files[0];
+      if (!file) return;
+      const plenoDocs = getPlenoDocs();
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        const base64Data = e.target.result.split(',')[1];
+        const tglVal = type === 'ba' ? ((plenoDocs[tw] && plenoDocs[tw].tglPleno) || '') : ((plenoDocs[tw] && plenoDocs[tw].tglSk) || '');
+        sendActionToCloud(
+          'uploadDoc',
+          { tw: tw, type: type, base64Data: base64Data, fileName: file.name, mimeType: file.type, tglVal: tglVal },
+          'Mengunggah ke Google Drive...',
+          'Menyimpan ' + file.name + ' (' + tw + ' ' + currentYear + ')'
+        );
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function askDeleteDoc(tw, type) {
+      if (!isAdminMode) return;
+      if (!confirm('Hapus file ' + type.toUpperCase() + ' untuk ' + tw + ' Tahun ' + currentYear + '?')) return;
+      sendActionToCloud('deleteDoc', { tw: tw, type: type }, 'Menghapus Dokumen...', 'Menghapus arsip ' + type.toUpperCase() + ' ' + tw);
+    }
+
+    function previewDoc(tw, type) {
+      const plenoDocs = getPlenoDocs();
+      const docObj = plenoDocs[tw] ? plenoDocs[tw][type] : null;
+      if (!docObj) return;
+      const tglStr = type === 'ba' ? plenoDocs[tw].tglPleno : plenoDocs[tw].tglSk;
+      document.getElementById('preview-doc-title').textContent = currentYear + ' • ' + tw + ' • ' + type.toUpperCase() + ' — ' + docObj.name;
+      const metaEl = document.getElementById('preview-doc-meta');
+      metaEl.textContent = 'Tanggal Dokumen: ' + formatTanggalIndo(tglStr);
+      metaEl.classList.remove('hidden');
+
+      const dlBtn = document.getElementById('preview-download-btn');
+      dlBtn.href = docObj.downloadUrl || docObj.previewUrl;
+      dlBtn.classList.remove('hidden');
+
+      document.getElementById('preview-viewport').innerHTML =
+        '<iframe src="' + docObj.previewUrl + '" class="w-full h-full rounded-xl border border-slate-300 bg-white" allow="autoplay"></iframe>';
+    }
+
+    // ==================== TAB 5: SARAN BAWASLU ====================
+    function renderBawasluTable() {
+      const tbody = document.getElementById('tbody-bawaslu');
+      if (!tbody) return;
+      document.getElementById('baw-table-title').textContent = 'Rekapitulasi Saran Perbaikan Bawaslu Tahun ' + currentYear;
+      const bawasluData = getBawasluData();
+
+      let totDie = 0, totOut = 0, totBaru = 0, totIn = 0;
+      bawasluData.forEach(function(item) {
+        totDie += Number(item.meninggal) || 0;
+        totOut += Number(item.pindahKeluar) || 0;
+        totBaru += Number(item.pemilihBaru) || 0;
+        totIn += Number(item.pindahMasuk) || 0;
+      });
+
+      document.getElementById('baw-kpi-surat').textContent = bawasluData.length + ' Surat Resmi';
+      document.getElementById('baw-kpi-tms').textContent = fmt(totDie + totOut) + ' Pemilih';
+      document.getElementById('baw-kpi-tms-sub').textContent = 'Meninggal: ' + fmt(totDie) + ' | Pindah Keluar: ' + fmt(totOut);
+      document.getElementById('baw-kpi-baru').textContent = fmt(totBaru + totIn) + ' Pemilih';
+      document.getElementById('baw-kpi-baru-sub').textContent = 'Pemilih Baru: ' + fmt(totBaru) + ' | Pindah Masuk: ' + fmt(totIn);
+
+      if (bawasluData.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="9" class="py-8 text-center text-slate-400">Belum ada catatan saran perbaikan Bawaslu untuk Tahun ' + currentYear + '.</td></tr>';
+        return;
+      }
+
+      tbody.innerHTML = bawasluData.map(function(item, idx) {
+        return '<tr class="hover:bg-slate-50 align-top">' +
+          '<td class="py-3 px-3 text-center font-num text-slate-500">' + (idx + 1) + '</td>' +
+          '<td class="py-3 px-3 font-bold text-slate-800">' + item.tahapan + '</td>' +
+          '<td class="py-3 px-3 whitespace-nowrap">' +
+            '<span class="font-num font-bold text-slate-900 block">' + item.nomor + '</span>' +
+            '<span class="text-[11px] text-slate-500">' + formatTanggalIndo(item.tanggal) + '</span>' +
+          '</td>' +
+          '<td class="py-3 px-3 text-center font-num font-bold text-rose-700">' + fmt(item.meninggal) + '</td>' +
+          '<td class="py-3 px-3 text-center font-num font-bold text-rose-700">' + fmt(item.pindahKeluar) + '</td>' +
+          '<td class="py-3 px-3 text-center font-num font-bold text-emerald-700">' + fmt(item.pemilihBaru) + '</td>' +
+          '<td class="py-3 px-3 text-center font-num font-bold text-emerald-700">' + fmt(item.pindahMasuk) + '</td>' +
+          '<td class="py-3 px-3 text-slate-700 leading-relaxed">' + item.keterangan + '</td>' +
+          '<td class="admin-only ' + (isAdminMode ? '' : 'hidden') + ' py-3 px-3 text-center whitespace-nowrap">' +
+            '<button onclick="openBawasluModal(\'' + item.id + '\')" class="px-2 py-1 rounded bg-amber-100 hover:bg-amber-200 text-amber-900 font-bold text-[11px] cursor-pointer">Edit</button>' +
+            '<button onclick="askDeleteBawaslu(\'' + item.id + '\')" class="px-2 py-1 rounded bg-rose-100 hover:bg-rose-200 text-rose-800 font-bold text-[11px] cursor-pointer ml-1">Hapus</button>' +
+          '</td>' +
+        '</tr>';
+      }).join('');
+    }
+
+    function openBawasluModal(editId) {
+      if (!isAdminMode) return;
+      const bawasluData = getBawasluData();
+      document.getElementById('baw-edit-id').value = editId || '';
+      if (editId) {
+        const item = bawasluData.find(function(x) { return x.id === editId; });
+        document.getElementById('modal-baw-title').textContent = 'Edit Catatan Saran Perbaikan Bawaslu (' + currentYear + ')';
+        document.getElementById('baw-tahapan').value = item.tahapan;
+        document.getElementById('baw-nomor').value = item.nomor;
+        document.getElementById('baw-tanggal').value = item.tanggal;
+        document.getElementById('baw-die').value = item.meninggal;
+        document.getElementById('baw-out').value = item.pindahKeluar;
+        document.getElementById('baw-baru').value = item.pemilihBaru;
+        document.getElementById('baw-in').value = item.pindahMasuk;
+        document.getElementById('baw-ket').value = item.keterangan;
+      } else {
+        document.getElementById('modal-baw-title').textContent = 'Tambah Catatan Saran Perbaikan Bawaslu (' + currentYear + ')';
+        document.getElementById('baw-tahapan').value = '';
+        document.getElementById('baw-nomor').value = '';
+        document.getElementById('baw-tanggal').value = '';
+        document.getElementById('baw-die').value = 0;
+        document.getElementById('baw-out').value = 0;
+        document.getElementById('baw-baru').value = 0;
+        document.getElementById('baw-in').value = 0;
+        document.getElementById('baw-ket').value = '';
+      }
+      document.getElementById('modal-bawaslu').classList.remove('hidden');
+      document.getElementById('modal-bawaslu').classList.add('flex');
+    }
+
+    function closeBawasluModal() {
+      document.getElementById('modal-bawaslu').classList.add('hidden');
+      document.getElementById('modal-bawaslu').classList.remove('flex');
+    }
+
+    function saveBawasluModal() {
+      if (!isAdminMode) return;
+      const record = {
+        id: document.getElementById('baw-edit-id').value || ('BAW-' + currentYear + '-' + Date.now()),
+        tahapan: document.getElementById('baw-tahapan').value.trim(),
+        nomor: document.getElementById('baw-nomor').value.trim(),
+        tanggal: document.getElementById('baw-tanggal').value,
+        meninggal: parseInt(document.getElementById('baw-die').value || 0, 10),
+        pindahKeluar: parseInt(document.getElementById('baw-out').value || 0, 10),
+        pemilihBaru: parseInt(document.getElementById('baw-baru').value || 0, 10),
+        pindahMasuk: parseInt(document.getElementById('baw-in').value || 0, 10),
+        keterangan: document.getElementById('baw-ket').value.trim()
+      };
+      closeBawasluModal();
+      sendActionToCloud('saveBawaslu', { record: record }, 'Menyimpan Saran Bawaslu...', 'Memperbarui database Tahun ' + currentYear);
+    }
+
+    function askDeleteBawaslu(id) {
+      if (!isAdminMode) return;
+      if (!confirm('Hapus catatan saran perbaikan Bawaslu ini?')) return;
+      sendActionToCloud('deleteBawaslu', { id: id }, 'Menghapus Catatan...', 'Memperbarui database Google Sheets');
+    }
+
+    // ==================== MODAL INPUT KECAMATAN (TERMASUK L & P) ====================
+    let modalCurrentAwal = 0;
+    let modalCurrentRatioL = 0.5;
+
+    function openInputModal(idx) {
+      if (!isAdminMode) return;
+      if (idx === undefined) idx = 0;
+      document.getElementById('modal-input-tw').textContent = 'PERIODE ' + currentTW + ' TAHUN ' + currentYear;
+      const sel = document.getElementById('inp-kec');
+      sel.innerHTML = KECAMATAN.map(function(k, i) { return '<option value="' + i + '">' + k + '</option>'; }).join('');
+      sel.value = idx;
+      loadKecToModal();
+      document.getElementById('modal-input').classList.remove('hidden');
+      document.getElementById('modal-input').classList.add('flex');
+    }
+
+    function loadKecToModal() {
+      const idx = parseInt(document.getElementById('inp-kec').value, 10);
+      const r = getPdpbData()[currentTW][idx];
+      if (!r) return;
+      modalCurrentAwal = r.awal;
+      modalCurrentRatioL = r.awal > 0 ? ((r.awalL || 0) / r.awal) : 0.5;
+
+      document.getElementById('inp-awal').value = fmt(r.awal);
+      document.getElementById('inp-baru-pot').value = r.baruPot;
+      document.getElementById('inp-baru-in').value = r.baruIn;
+      document.getElementById('inp-tms-die').value = r.tmsDie;
+      document.getElementById('inp-tms-out').value = r.tmsOut;
+      document.getElementById('inp-tms-dup').value = r.tmsDup;
+      document.getElementById('inp-tms-tni').value = r.tmsTni;
+      document.getElementById('inp-tms-polri').value = r.tmsPolri;
+      document.getElementById('inp-ubah-kk').value = r.ubahKK;
+      document.getElementById('inp-ubah-nama').value = r.ubahNama;
+      document.getElementById('inp-ubah-tpt').value = r.ubahTpt;
+      document.getElementById('inp-ubah-kawin').value = r.ubahKawin;
+
+      document.getElementById('inp-akhir-l').value = r.akhirL || 0;
+      document.getElementById('inp-akhir-p').value = r.akhirP || 0;
+      document.getElementById('inp-akhir-total-badge').textContent = 'Total: ' + fmt(r.akhir);
+    }
+
+    function computeModalTotalAkhir() {
+      const baru = (parseInt(document.getElementById('inp-baru-pot').value || 0, 10)) + (parseInt(document.getElementById('inp-baru-in').value || 0, 10));
+      const tms = (parseInt(document.getElementById('inp-tms-die').value || 0, 10)) +
+                  (parseInt(document.getElementById('inp-tms-out').value || 0, 10)) +
+                  (parseInt(document.getElementById('inp-tms-dup').value || 0, 10)) +
+                  (parseInt(document.getElementById('inp-tms-tni').value || 0, 10)) +
+                  (parseInt(document.getElementById('inp-tms-polri').value || 0, 10));
+      return modalCurrentAwal + baru - tms;
+    }
+
+    function recalcModalGenderPreview() {
+      const tot = computeModalTotalAkhir();
+      const estL = Math.round(tot * modalCurrentRatioL);
+      const estP = tot - estL;
+      document.getElementById('inp-akhir-l').value = estL;
+      document.getElementById('inp-akhir-p').value = estP;
+      document.getElementById('inp-akhir-total-badge').textContent = 'Total: ' + fmt(tot);
+    }
+
+    function syncFemaleFromMale() {
+      const tot = computeModalTotalAkhir();
+      let valL = parseInt(document.getElementById('inp-akhir-l').value || 0, 10);
+      if (valL < 0) valL = 0;
+      if (valL > tot) valL = tot;
+      document.getElementById('inp-akhir-l').value = valL;
+      document.getElementById('inp-akhir-p').value = tot - valL;
+      document.getElementById('inp-akhir-total-badge').textContent = 'Total: ' + fmt(tot);
+    }
+
+    function saveKecModal() {
+      if (!isAdminMode) return;
+      const idx = parseInt(document.getElementById('inp-kec').value, 10);
+      const kecName = KECAMATAN[idx];
+      const payload = {
+        baruPot: parseInt(document.getElementById('inp-baru-pot').value || 0, 10),
+        baruIn: parseInt(document.getElementById('inp-baru-in').value || 0, 10),
+        tmsDie: parseInt(document.getElementById('inp-tms-die').value || 0, 10),
+        tmsOut: parseInt(document.getElementById('inp-tms-out').value || 0, 10),
+        tmsDup: parseInt(document.getElementById('inp-tms-dup').value || 0, 10),
+        tmsTni: parseInt(document.getElementById('inp-tms-tni').value || 0, 10),
+        tmsPolri: parseInt(document.getElementById('inp-tms-polri').value || 0, 10),
+        ubahKK: parseInt(document.getElementById('inp-ubah-kk').value || 0, 10),
+        ubahNama: parseInt(document.getElementById('inp-ubah-nama').value || 0, 10),
+        ubahTpt: parseInt(document.getElementById('inp-ubah-tpt').value || 0, 10),
+        ubahKawin: parseInt(document.getElementById('inp-ubah-kawin').value || 0, 10),
+        akhirL: parseInt(document.getElementById('inp-akhir-l').value || 0, 10),
+        akhirP: parseInt(document.getElementById('inp-akhir-p').value || 0, 10)
+      };
+
+      if (pemilihJkByYear[currentYear] && pemilihJkByYear[currentYear][currentTW]) {
+        pemilihJkByYear[currentYear][currentTW][idx] = {
+          kec: kecName,
+          lk: payload.akhirL,
+          pr: payload.akhirP,
+          jumlah: payload.akhirL + payload.akhirP
+        };
+      }
+
+      closeInputModal();
+      sendActionToCloud(
+        'updateKecamatan',
+        { tw: currentTW, kecName: kecName, payload: payload },
+        'Menyimpan & Menghitung Ulang...',
+        'Memperbarui ' + kecName + ' (' + currentTW + ' ' + currentYear + ') di Google Sheets'
+      );
+    }
+
+    function closeInputModal() {
+      document.getElementById('modal-input').classList.add('hidden');
+      document.getElementById('modal-input').classList.remove('flex');
+    }
+
+    // ==================== EXPORT CSV ====================
+    function exportCSV(mode) {
+      let csv = '';
+      let filename = '';
+      if (mode === 'aktif_tw') {
+        const pdpbData = getPdpbData();
+        filename = 'Pemilih_Aktif_Per_Kecamatan_TW1_TW4_' + currentYear + '.csv';
+        csv = 'No,Kecamatan,TW1_LK,TW1_PR,TW1_Jumlah,TW2_LK,TW2_PR,TW2_Jumlah,TW3_LK,TW3_PR,TW3_Jumlah,TW4_LK,TW4_PR,TW4_Jumlah\n';
+        KECAMATAN.forEach(function(kec, idx) {
+          if (selectedRekapKec !== 'ALL' && kec !== selectedRekapKec) return;
+          const r1 = (pdpbData.TW1 && pdpbData.TW1[idx]) || { akhirL: 0, akhirP: 0, akhir: 0 };
+          const r2 = (pdpbData.TW2 && pdpbData.TW2[idx]) || { akhirL: 0, akhirP: 0, akhir: 0 };
+          const r3 = (pdpbData.TW3 && pdpbData.TW3[idx]) || { akhirL: 0, akhirP: 0, akhir: 0 };
+          const r4 = (pdpbData.TW4 && pdpbData.TW4[idx]) || { akhirL: 0, akhirP: 0, akhir: 0 };
+          csv += (idx + 1) + ',"' + kec + '",' +
+            (r1.akhirL || 0) + ',' + (r1.akhirP || 0) + ',' + (r1.akhir || 0) + ',' +
+            (r2.akhirL || 0) + ',' + (r2.akhirP || 0) + ',' + (r2.akhir || 0) + ',' +
+            (r3.akhirL || 0) + ',' + (r3.akhirP || 0) + ',' + (r3.akhir || 0) + ',' +
+            (r4.akhirL || 0) + ',' + (r4.akhirP || 0) + ',' + (r4.akhir || 0) + '\n';
+        });
+      } else if (mode === 'annual') {
+        filename = 'Resume_PDPB_' + currentYear + '_' + selectedRekapTW + '_' + selectedRekapKec + '.csv';
+        csv = 'No,Kecamatan,Pemilih_Awal,Baru_Potensial,Baru_Pindom_Masuk,Total_Baru,TMS_Meninggal,TMS_Pindom_Keluar,TMS_Dup_TNI_Polri,Total_TMS,Ubah_KK,Ubah_Nama,Ubah_Tempat_Lahir,Ubah_Status_Kawin,Total_Ubah,Akhir_Laki_Laki,Akhir_Perempuan,Pemilih_Akhir,Selisih\n';
+        const rows = computeAnnualSummary(selectedRekapTW).filter(function(r) { return selectedRekapKec === 'ALL' || r.kec === selectedRekapKec; });
+        rows.forEach(function(r, i) {
+          csv += (i + 1) + ',"' + r.kec + '",' + r.awal + ',' + r.baruPot + ',' + r.baruIn + ',' + r.totalBaru + ',' + r.tmsDie + ',' + r.tmsOut + ',' + (r.tmsDup + r.tmsTni + r.tmsPolri) + ',' + r.totalTms + ',' + r.ubahKK + ',' + r.ubahNama + ',' + r.ubahTpt + ',' + r.ubahKawin + ',' + r.ubah + ',' + r.akhirL + ',' + r.akhirP + ',' + r.akhir + ',' + r.diff + '\n';
+        });
+      } else {
+        filename = 'Rekap_PDPB_' + currentYear + '_' + currentTW + '.csv';
+        csv = 'No,Kecamatan,Pemilih_Awal,Baru_Potensial,Baru_Pindom_Masuk,Total_Baru,TMS_Meninggal,TMS_Pindom_Keluar,TMS_Ganda,TMS_TNI,TMS_Polri,Total_TMS,Ubah_KK,Ubah_Nama,Ubah_Tempat_Lahir,Ubah_Status_Kawin,Total_Ubah,Akhir_Laki_Laki,Akhir_Perempuan,Pemilih_Akhir\n';
+        getPdpbData()[currentTW].forEach(function(r, i) {
+          const jb = r.baruPot + r.baruIn;
+          const jt = r.tmsDie + r.tmsOut + r.tmsDup + r.tmsTni + r.tmsPolri;
+          const ju = getTotalUbah(r);
+          csv += (i + 1) + ',"' + r.kec + '",' + r.awal + ',' + r.baruPot + ',' + r.baruIn + ',' + jb + ',' + r.tmsDie + ',' + r.tmsOut + ',' + r.tmsDup + ',' + r.tmsTni + ',' + r.tmsPolri + ',' + jt + ',' + r.ubahKK + ',' + r.ubahNama + ',' + r.ubahTpt + ',' + r.ubahKawin + ',' + ju + ',' + r.akhirL + ',' + r.akhirP + ',' + r.akhir + '\n';
+        });
+      }
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const link = document.createElement('a');
+      link.href = URL.createObjectURL(blob);
+      link.download = filename;
+      link.click();
+    }
+
+    // ==================== BOOTSTRAP ====================
+    document.addEventListener('DOMContentLoaded', function() {
+      initRekapKecFilter();
+      renderYearSelector();
+      applyRolePermissions();
+      fetchInitialFromCloud();
+    });
+  </script>
+</body>
+</html>
