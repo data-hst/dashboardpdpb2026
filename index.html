@@ -1175,9 +1175,34 @@
     }
 
 
+    function applyServerPayload(res) {
+      if (!res) return;
+
+      if (Array.isArray(res.years) && res.years.length > 0) {
+        availableYears = res.years.map(String);
+      } else if (res.pdpbByYear && Object.keys(res.pdpbByYear).length > 0) {
+        availableYears = Object.keys(res.pdpbByYear).map(String);
+      }
+      if (availableYears.indexOf('2026') === -1) {
+        availableYears.unshift('2026');
+      }
+
+      if (res.pdpbByYear) {
+        pdpbByYear = Object.assign({}, pdpbByYear, res.pdpbByYear);
+      } else if (res.pdpbData) {
+        pdpbByYear['2026'] = res.pdpbData;
+      }
+
+      if (res.pemilihJkByYear) {
+        pemilihJkByYear = Object.assign({}, pemilihJkByYear, res.pemilihJkByYear);
+      } else if (res.pemilihJkData) {
+        pemilihJkByYear['2026'] = res.pemilihJkData;
+      }
+
       // Pastikan tahun 2026 selalu tersinkron dengan OFFICIAL_JK_2026
       pdpbByYear['2026'] = buildFallback2026();
       pemilihJkByYear['2026'] = JSON.parse(JSON.stringify(OFFICIAL_JK_2026));
+
 
       if (res.plenoByYear) plenoByYear = res.plenoByYear;
       if (res.plenoDocs) plenoByYear['2026'] = res.plenoDocs;
@@ -2612,14 +2637,7 @@ function logoutToViewer() {
       link.download = filename;
       link.click();
     }
-    document.addEventListener('DOMContentLoaded', function() {
-      initRekapKecFilter();
-      renderYearSelector();
-      applyRolePermissions();
-      refreshAllViews();
-      fetchInitialFromCloud();
-    });
-    // ==================== BOOTSTRAP ====================
+        // ==================== BOOTSTRAP ====================
     document.addEventListener('DOMContentLoaded', function() {
       initRekapKecFilter();
       renderYearSelector();
