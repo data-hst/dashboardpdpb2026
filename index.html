@@ -2612,7 +2612,13 @@ function logoutToViewer() {
       link.download = filename;
       link.click();
     }
-
+    document.addEventListener('DOMContentLoaded', function() {
+      initRekapKecFilter();
+      renderYearSelector();
+      applyRolePermissions();
+      refreshAllViews();
+      fetchInitialFromCloud();
+    });
     // ==================== BOOTSTRAP ====================
     document.addEventListener('DOMContentLoaded', function() {
       initRekapKecFilter();
